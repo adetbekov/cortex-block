@@ -17,7 +17,18 @@ A research project about imagination in neural networks: can a small model imagi
 
 ## Status
 
-Step 0 — the imagination bench (MLflow, fixed seeds, judge classifiers, an I1/I2 script on Morpho-MNIST / Fashion-MNIST / CIFAR-10, a review of 2025–2026 work).
+Step 0 — the imagination bench: judge classifiers, an I1/I2 script on Morpho-MNIST / Fashion-MNIST / CIFAR-10, MLflow, fixed seeds.
+
+```bash
+uv sync
+uv run python -m bench.evaluate --model bench.reference_models:Oracle --dataset morpho-mnist --seeds 0 1 2
+uv run pytest
+```
+
+- Model protocol, metrics, judges: [bench/README.md](bench/README.md)
+- Setup check (oracle vs noise): [docs/setup-check.md](docs/setup-check.md)
+- Experiment one-pager template: [docs/onepager-template.md](docs/onepager-template.md)
+- Recent work 2025–2026: [docs/related-work-2025-2026.md](docs/related-work-2025-2026.md)
 
 Full plan, theses, failure criteria and reading list: [docs/plan.md](docs/plan.md).
 
