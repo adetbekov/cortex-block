@@ -1,389 +1,389 @@
 # cortex-block
 
-Исследовательский проект про воображение в нейросетях: может ли маленькая модель представлять, а не только узнавать и повторять шаблоны.
+A research project about imagination in neural networks: can a small model imagine, not just recognise and repeat patterns.
 
-Версия 2. Обновлено 2 декабря 2026.
-
----
-
-## 1. В центре - воображение
-
-### 1.1. Что имеется в виду
-
-Воображение здесь - не картинка в голове и не трёхмерная сцена. Это пространство смыслов, где понятие можно взять за разные ручки: цвет, форму, звук, запах, слово. Скриншот такого пространства может выглядеть бессмысленно: смысл не во внешнем виде, а в отношениях между вещами.
-
-Примеры:
-- интеграл перестаёт быть правилом подстановки и становится накоплением площади, которое можно «прокрутить»: что будет, если функцию сдвинуть или растянуть;
-- группы A/B - два облака. По тому, как они перекрываются, эффект виден раньше, чем посчитан p-value.
-
-Свойства такого пространства:
-1. одно на все модальности: понятие можно увидеть, услышать или назвать, и это одна вещь;
-2. структура сохраняется: отношения в образе повторяют отношения в понятии;
-3. его можно запускать как симулятор: изменил что-то -> увидел последствия;
-4. оси не обязаны быть физическими: ось может означать «уверенность» или «время до события».
-
-Рабочее определение понимания: умение ответить на «а что если», которого не было в обучении. Шаблоны работают только на знакомых задачах.
-
-### 1.2. Рабочая гипотеза: воображение - это обращение абстракции
-
-Наблюдение из собственного опыта: с годами перестаёшь видеть детали и работаешь «по сути», на автомате.
-
-- Прямой процесс: шаг за шагом убирать детали, пока не останется суть.
-- Обратный процесс (воображение): из сути разворачивать конкретику, каждый раз немного разную.
-
-По форме это как диффузия, только разрушение не шумом, а переходом к абстракции.
-
-У человека два режима: дешёвый автоматический для знакомого и подробное воображение, когда что-то не сходится. У модели тоже должны быть оба, плюс механизм переключения между ними.
+Version 2. Updated 2 December 2026.
 
 ---
 
-## 2. Что значит «модель воображает»: четыре способности
+## 1. Imagination at the centre
 
-Это основа проекта. Каждая часть системы (блоки, роутер, память, сон) оценивается одним вопросом: улучшает ли она эти способности.
+### 1.1. What is meant
 
-| | Способность | Как проверить | Где впервые |
+Imagination here is not a picture in the head and not a 3D scene. It is a space of meanings where a concept can be grabbed by different handles: colour, shape, sound, smell, word. A screenshot of such a space may look meaningless: the meaning is not in how it looks but in the relations between things.
+
+Examples:
+- an integral stops being a substitution rule and becomes an accumulation of area that you can "scroll": what happens if the function is shifted or stretched;
+- A/B groups are two clouds. From how they overlap, the effect is visible before the p-value is computed.
+
+Properties of such a space:
+1. one for all modalities: a concept can be seen, heard or named, and it is the same thing;
+2. structure is preserved: relations in the image repeat relations in the concept;
+3. it can be run as a simulator: change something -> see the consequences;
+4. axes do not have to be physical: an axis can mean "confidence" or "time until an event".
+
+Working definition of understanding: the ability to answer a "what if" that was not in training. Patterns work only on familiar tasks.
+
+### 1.2. Working hypothesis: imagination is inverting abstraction
+
+An observation from personal experience: over the years you stop seeing details and work "by essence", on autopilot.
+
+- Forward process: remove details step by step until only the essence is left.
+- Reverse process (imagination): unfold specifics from the essence, slightly different each time.
+
+In form this is like diffusion, except the destruction is not by noise but by moving to abstraction.
+
+Humans have two modes: a cheap automatic one for the familiar, and detailed imagination when something does not add up. A model should have both too, plus a mechanism for switching between them.
+
+---
+
+## 2. What "the model imagines" means: four abilities
+
+This is the foundation of the project. Every part of the system (blocks, router, memory, sleep) is judged by one question: does it improve these abilities.
+
+| | Ability | How to test | First seen |
 |---|---|---|---|
-| В1 | Из одной сути развернуть много разных правдоподобных вариантов | правдоподобие по судье-классификатору + разнообразие внутри одной сути | шаг 1 |
-| В2 | Поменять одно свойство, не ломая остальные | подменить суть (класс) и проверить, что стиль сохранился; поменять стиль и проверить, что класс сохранился | шаг 1 |
-| В3 | Ответить на «а что если»: изменить что-то на уровне сути и получить согласованные последствия | мир с простыми правилами, вмешательство -> сверка последствий с правилами, на цепочках длиннее обучающих | шаг 4 |
-| В4 | Одна суть разворачивается в разные модальности | суть из звука -> картинка, суть из картинки -> звук | шаг 5 |
+| I1 | Unfold many different plausible variants from one essence | plausibility by a judge classifier + diversity within one essence | step 1 |
+| I2 | Change one property without breaking the rest | swap the essence (class) and check that the style is kept; change the style and check that the class is kept | step 1 |
+| I3 | Answer "what if": change something at the level of the essence and get consistent consequences | a world with simple rules, intervention -> check the consequences against the rules, on chains longer than in training | step 4 |
+| I4 | One essence unfolds into different modalities | essence from sound -> image, essence from image -> sound | step 5 |
 
-Предусловие для всех четырёх: результат правдоподобен. Разнообразие из мусора ничего не стоит.
+Precondition for all four: the output is plausible. Diversity out of garbage is worth nothing.
 
-Набор этих тестов с фиксированными данными, судьями и метриками дальше называется «бенч воображения». Он собирается один раз и используется во всех шагах.
-
----
-
-## 3. Центральный тезис
-
-**Модель, обученная обращать выученную абстракцию, воображает лучше (по В1 и В2), чем генеративные модели того же размера, обученные иначе: условная диффузия с подменой условия посреди генерации и иерархический VAE.**
-
-Тезис опровергнут, если:
-- по В2 модель не лучше обоих бейзлайнов при равной правдоподобности;
-- и по В1 не лучше ни одного из них.
-
-Второй тезис, проверяется после первого:
-
-**Та же модель без доработки закрывает ещё две роли: даёт сигнал удивления (воображённое разошлось с реальным -> запомнить) и повторы прошлого во сне. И делает это не хуже стандартного пайплайна при том же числе параметров.**
-
-Опровергнут, если отбор по удивлению не лучше простых способов отбора или единая модель заметно проигрывает стандартному пайплайну (шаги 2-3).
+The set of these tests with fixed data, judges and metrics is called the "imagination bench" from here on. It is built once and used in every step.
 
 ---
 
-## 4. Как устроено воображение (формально)
+## 3. Central thesis
 
-### 4.1. Лестница абстракции
+**A model trained to invert a learned abstraction imagines better (on I1 and I2) than generative models of the same size trained differently: conditional diffusion with the condition swapped mid-generation, and a hierarchical VAE.**
 
-- Лестница представлений x = z_0 -> z_1 -> ... -> z_T. Каждый следующий уровень несёт меньше информации об x, z_T - суть.
-- Прямой процесс A_t: z_{t-1} -> z_t. Три варианта:
-  - **ручной**: размытие, уменьшение, потеря контраста. Это проверка установки, не новизна;
-  - **выученный с меткой сверху**: уровни иерархического энкодера, z_T привязан к эмбеддингу класса;
-  - **выученный без меток**: z_T - маленький латент, который модель находит сама. Это и есть воображение в полном смысле: суть - выученный образ, а не «цифра 7».
-- Обратный процесс: модель p(z_{t-1} | z_t), обязательно стохастическая: одному z_t соответствует много z_{t-1}.
-- Потери: на каждом уровне восстановить z_{t-1} из z_t плюс шум, по аналогии с диффузией.
+The thesis is refuted if:
+- on I2 the model is not better than both baselines at equal plausibility;
+- and on I1 it is not better than either of them.
 
-Почему важен вариант без меток: если наверху просто метка класса, модель вырождается в условный генератор, то есть рисует по заказу, а не воображает. Проверка: из z_T линейная проба должна читать класс, но z_T не должен быть одной лишь меткой.
+Second thesis, tested after the first:
 
-### 4.2. Ближайшие родственники
+**The same model, without changes, also covers two more roles: it gives a surprise signal (imagined diverged from real -> remember it) and replays of the past during sleep. And it does so no worse than a standard pipeline with the same number of parameters.**
 
-- **Деградация вместо шума:** Cold Diffusion, Inverse Heat Dissipation, Blurring Diffusion.
-- **От грубого к детальному:** VAR (генерация по масштабам), Diffusion Autoencoders (отдельный семантический код и детали).
-- **Выученная лестница латентов:** иерархические VAE (VDVAE, NVAE) - десятки уровней от грубого к детальному. Самые близкие родственники шага 1б, возможно, удобная стартовая точка.
-- **Выученный прямой процесс диффузии:** Neural Diffusion Models.
-- **Обычная диффузия тоже идёт от грубого к детальному:** ранние шаги задают форму и класс, поздние - детали. Подмена условия посреди генерации (SDEdit, Prompt-to-Prompt) уже даёт часть способности В2. Это главный бейзлайн, который надо обогнать.
-
-Что, насколько известно, не занято:
-- выученная абстракция без меток как основа воображения, проверяемая по способностям В1-В4;
-- одна и та же модель для воображения, удивления и сна;
-- в перспективе - лестница, общая для нескольких модальностей.
-
-Перед шагом 1 проверить свежие работы за 2025-2026.
-
-### 4.3. Почему это может быть «лаконичным» открытием
-
-VAE, диффузия и GAN появились из переформулировки задачи одной фразой «X - это на самом деле Y», где Y из другой области, а из фразы следовала простая функция потерь. Здесь фраза - «воображение - это обращение абстракции».
-
-Запасные кандидаты, если эта не сработает:
-- воображение = предсказание последствий без действия (модель мира, JEPA);
-- понятие = то, что не меняется при смене модальности (согласие нескольких учителей, CLIP);
-- понимание = сжатие, которое можно исполнить.
+Refuted if selection by surprise is no better than simple selection methods, or the single model clearly loses to the standard pipeline (steps 2-3).
 
 ---
 
-## 5. Вокруг воображения
+## 4. How imagination works (formally)
 
-Всё ниже нужно для того, чтобы воображению было где жить, чем работать и зачем.
+### 4.1. The abstraction ladder
 
-### 5.1. Общее пространство представлений - где живёт воображение
+- A ladder of representations x = z_0 -> z_1 -> ... -> z_T. Each next level carries less information about x; z_T is the essence.
+- Forward process A_t: z_{t-1} -> z_t. Three options:
+  - **hand-crafted**: blurring, downscaling, loss of contrast. This is a setup check, not novelty;
+  - **learned, with a label on top**: levels of a hierarchical encoder, z_T tied to a class embedding;
+  - **learned, without labels**: z_T is a small latent the model finds by itself. This is imagination in the full sense: the essence is a learned image, not "the digit 7".
+- Reverse process: a model p(z_{t-1} | z_t), necessarily stochastic: one z_t maps to many z_{t-1}.
+- Loss: at each level, reconstruct z_{t-1} from z_t plus noise, by analogy with diffusion.
 
-- Общее латентное пространство, где понятия из всех модальностей живут вместе.
-- Обучаемые операции над ним: сдвинуть, смешать, «прокрутить вперёд».
-- Декодеры из любого состояния в картинку, текст или звук: проверить себя или ответить.
-- Несколько «молчаливых» шагов в пространстве до ответа.
-- Учить на предсказании последствий вмешательства («вот состояние, вот изменение, каким станет состояние»), а не на предсказании следующего слова.
+Why the label-free option matters: if the top is just a class label, the model degenerates into a conditional generator, i.e. it draws to order instead of imagining. Check: a linear probe should read the class from z_T, but z_T must not be just the label.
 
-Что известно: внутренние пространства у сетей появляются сами. В Othello-GPT модель учили на записях ходов, а внутри нашлась доска, которую можно подправить. Чего нет: модель не может осознанно зайти в это пространство, задержаться и покрутить объекты. Сейчас эмбеддинги - склад для поиска ближайшего, а не мастерская.
+### 4.2. Closest relatives
 
-Готовые кирпичи: CLIP и ImageBind (общее пространство модальностей), AM-RADIO (одна модель от нескольких учителей), Platonic Representation Hypothesis (представления разных моделей сходятся к общему).
+- **Degradation instead of noise:** Cold Diffusion, Inverse Heat Dissipation, Blurring Diffusion.
+- **Coarse to fine:** VAR (generation by scales), Diffusion Autoencoders (a separate semantic code and details).
+- **A learned ladder of latents:** hierarchical VAEs (VDVAE, NVAE) — dozens of levels from coarse to fine. The closest relatives of step 1b, possibly a convenient starting point.
+- **A learned forward diffusion process:** Neural Diffusion Models.
+- **Ordinary diffusion also goes from coarse to fine:** early steps set shape and class, late steps set details. Swapping the condition mid-generation (SDEdit, Prompt-to-Prompt) already gives part of ability I2. This is the main baseline to beat.
 
-### 5.2. Итеративное мышление - чем воображение работает
+What, as far as is known, is not taken:
+- a label-free learned abstraction as the basis of imagination, tested on abilities I1-I4;
+- one and the same model for imagination, surprise and sleep;
+- longer term, a ladder shared by several modalities.
 
-Воображение - не один проход, а несколько шагов. Чего не умеет обычная сеть и что это чинит:
+Before step 1, check recent work from 2025-2026.
 
-| Чего не умеет | Механизм | Что уже есть | Для какой способности |
+### 4.3. Why this could be a "concise" discovery
+
+VAEs, diffusion and GANs came from restating a problem in one sentence, "X is really Y", where Y is from another field and a simple loss function followed from the sentence. Here the sentence is "imagination is inverting abstraction".
+
+Fallback candidates if this one does not work:
+- imagination = predicting consequences without acting (world model, JEPA);
+- concept = what does not change when the modality changes (agreement of several teachers, CLIP);
+- understanding = compression that can be executed.
+
+---
+
+## 5. Around imagination
+
+Everything below exists so that imagination has somewhere to live, something to work with, and a reason to exist.
+
+### 5.1. A shared representation space — where imagination lives
+
+- A shared latent space where concepts from all modalities live together.
+- Learned operations on it: shift, mix, "scroll forward".
+- Decoders from any state into an image, text or sound: to check itself or to answer.
+- Several "silent" steps in the space before answering.
+- Train on predicting the consequences of an intervention ("here is a state, here is a change, what will the state become"), not on predicting the next word.
+
+What is known: internal spaces emerge in networks by themselves. In Othello-GPT the model was trained on move records, and inside it a board was found that can be edited. What is missing: the model cannot deliberately enter this space, stay there and turn objects around. Today embeddings are a warehouse for nearest-neighbour lookup, not a workshop.
+
+Ready-made bricks: CLIP and ImageBind (a shared space for modalities), AM-RADIO (one model from several teachers), the Platonic Representation Hypothesis (representations of different models converge to a shared one).
+
+### 5.2. Iterative thinking — what imagination works with
+
+Imagination is not one pass but several steps. What an ordinary network cannot do and what fixes it:
+
+| What it cannot do | Mechanism | What already exists | For which ability |
 |---|---|---|---|
-| Думать дольше на сложном | рекуррентность, адаптивная глубина | ACT, Universal Transformer, recurrent depth, HRM, TRM | В3 |
-| Держать отдельные объекты и связывать с ними свойства (binding) | слоты | Slot Attention | В2, В3 |
-| Проверять себя | модель переходов + оценка противоречия | энергетические модели | В3 |
+| Think longer on hard problems | recurrence, adaptive depth | ACT, Universal Transformer, recurrent depth, HRM, TRM | I3 |
+| Hold separate objects and bind properties to them (binding) | slots | Slot Attention | I2, I3 |
+| Check itself | transition model + contradiction score | energy-based models | I3 |
 
-TRM (Tiny Recursive Model, 2025): около 7M параметров, по кругу уточняет скрытое состояние и ответ, около 45% на ARC-AGI-1. Без энциклопедии внутри, только способность крутить задачу.
+TRM (Tiny Recursive Model, 2025): about 7M parameters, iteratively refines a hidden state and the answer, about 45% on ARC-AGI-1. No encyclopedia inside, only the ability to turn a problem over.
 
-Как делались прошлые открытия (свёртка, LSTM, residual, attention): точный диагноз «что архитектура принципиально не может» -> минимальный механизм, который это чинит.
+How past breakthroughs were made (convolution, LSTM, residual, attention): a precise diagnosis of "what the architecture fundamentally cannot do" -> the minimal mechanism that fixes it.
 
-### 5.3. Память и сон - зачем воображение нужно каждый день
+### 5.3. Memory and sleep — why imagination is needed every day
 
-Как у человека (теория комплементарных систем обучения): гиппокамп запоминает быстро, но ненадёжно; кора учится медленно, но прочно; во сне опыт переносится.
+As in humans (complementary learning systems theory): the hippocampus memorises fast but unreliably; the cortex learns slowly but durably; during sleep experience is transferred.
 
-Что известно о сне:
-1. повтор: опыт проигрывается заново, ускоренно, синхронно с ритмами коры;
-2. выделение сути: после сна скрытое правило в задаче находят в 2-3 раза чаще (Wagner и др., 2004: 59% против 23%). Детали теряются, правило остаётся. Это прямая связь с гипотезой 1.2;
-3. чистка: за день связи усиливаются, во сне равномерно ослабляются, случайное отсеивается (гипотеза синаптического гомеостаза);
-4. отбор: лучше закрепляется то, что помечено как важное на будущее;
-5. перекомбинация: в REM-сне память смешивается со старой (здесь больше гипотез).
+What is known about sleep:
+1. replay: experience is replayed, sped up, in sync with cortical rhythms;
+2. extracting the essence: after sleep, a hidden rule in a task is found 2-3 times more often (Wagner et al., 2004: 59% vs 23%). Details are lost, the rule stays. This is a direct link to hypothesis 1.2;
+3. pruning: during the day connections strengthen, during sleep they weaken uniformly, the incidental is filtered out (synaptic homeostasis hypothesis);
+4. selection: what is tagged as important for the future is consolidated better;
+5. recombination: in REM sleep memory is mixed with older memory (more hypotheses here).
 
-Как это использует воображение:
-- **удивление**: представил одно, увидел другое -> записать в быструю память;
-- **сон**: воображаемые повторы прошлого защищают ядро от забывания; суть выжимается в ядро, случайное ослабляется.
+How imagination uses this:
+- **surprise**: imagined one thing, saw another -> write it into fast memory;
+- **sleep**: imagined replays of the past protect the core from forgetting; the essence is squeezed into the core, the incidental is weakened.
 
-Строго говоря, ролей не три, а две функции: генерировать (воображение и повтор - одна и та же генерация) и оценивать расхождение (удивление).
+Strictly speaking there are not three roles but two functions: generate (imagination and replay are the same generation) and score the mismatch (surprise).
 
-Рядом: generative replay (2017), его версия на диффузии DDGR (2023), brain-inspired replay (van de Ven и др., 2020). Там генератор - отдельная модель только для повтора. Titans выбирает, что запоминать, по удивлению; Nested Learning обновляет части модели с разной скоростью.
+Nearby: generative replay (2017), its diffusion version DDGR (2023), brain-inspired replay (van de Ven et al., 2020). There the generator is a separate model used only for replay. Titans chooses what to memorise by surprise; Nested Learning updates parts of the model at different rates.
 
-### 5.4. Ядро без энциклопедии
+### 5.4. A core without an encyclopedia
 
-Модели не нужно знать китайских императоров, чтобы воображать и решать простые задачи. Факты берутся снаружи: память, поиск, база.
+A model does not need to know Chinese emperors to imagine and solve simple tasks. Facts come from outside: memory, search, a database.
 
-Близко: «cognitive core» (Карпатый, 2025), RETRO, модели Phi.
+Close: "cognitive core" (Karpathy, 2025), RETRO, the Phi models.
 
-Поправка: ядро не может быть пустым. Младенец пустой по знаниям, но не по устройству: у него есть врождённые priors (постоянство объектов, лица, количество, базовая физика). Ядро надо предобучать не на фактах, а на структуре мира. Сама способность воображать - тоже такой prior.
+Correction: the core cannot be empty. A baby is empty of knowledge but not of structure: it has innate priors (object permanence, faces, quantity, basic physics). The core should be pretrained not on facts but on the structure of the world. The ability to imagine is itself such a prior.
 
-### 5.5. Универсальный блок (cortex-block)
+### 5.5. The universal block (cortex-block)
 
-Новая кора состоит из похожих колонок с одним алгоритмом, которые различаются подключением (гипотеза Маунткасла; хорьки, у которых слуховая кора научилась видеть). Поправка: это про кору, не про весь мозг.
+The neocortex consists of similar columns running one algorithm, which differ in their wiring (Mountcastle's hypothesis; ferrets whose auditory cortex learned to see). Correction: this is about the cortex, not the whole brain.
 
-Идея:
-- один переиспользуемый блок, из которого собираются разные сетапы;
-- размер и плотность блоков - ручка производительности;
-- блоки можно предобучать, делиться ими, подтягивать обновления (federated learning);
-- каждый блок уникален своим опытом;
-- много блоков параллельно, как головы attention.
+The idea:
+- one reusable block from which different setups are assembled;
+- block size and density are the performance knob;
+- blocks can be pretrained, shared, and updated (federated learning);
+- each block is unique through its experience;
+- many blocks in parallel, like attention heads.
 
-Почему 8 голов, а не одна: одна голова даёт одно смешивание на позицию и не смотрит на две вещи сразу; несколько голов смотрят в разные подпространства почти по той же цене; специализация возникает сама; после обучения многие головы можно убрать. Вывод: роли блокам заранее не назначать.
+Why 8 heads and not one: one head gives one mixing per position and cannot look at two things at once; several heads look into different subspaces at almost the same cost; specialisation emerges by itself; after training many heads can be removed. Conclusion: do not assign roles to blocks in advance.
 
-Главная проблема: независимо обученные сети внутри несовместимы (Git Re-Basin). Решение - общий язык, и это пространство воображения из 5.1. Блоки уникальны внутри, но на входе и выходе говорят через него. Инструменты: model stitching (сшивка одним линейным слоем), relative representations (описание точки через сходство с общими «якорями»).
+The main problem: independently trained networks are internally incompatible (Git Re-Basin). The solution is a shared language, and that is the imagination space from 5.1. Blocks are unique inside but speak through it at their inputs and outputs. Tools: model stitching (stitching with one linear layer), relative representations (describing a point through its similarity to shared "anchors").
 
-Близко: Recurrent Independent Mechanisms (ближайший прямой предшественник), Thousand Brains (Хокинс, Numenta), Mixture of Experts, task vectors, LoraHub.
+Close: Recurrent Independent Mechanisms (the closest direct predecessor), Thousand Brains (Hawkins, Numenta), Mixture of Experts, task vectors, LoraHub.
 
-### 5.6. «Префронтальная кора»
+### 5.6. The "prefrontal cortex"
 
-Роутер, который решает:
-- когда хватит автоматического режима, а когда включать подробное воображение;
-- сколько шагов думать;
-- какие блоки и модули позвать и как смешать их ответы.
+A router that decides:
+- when the automatic mode is enough and when to switch on detailed imagination;
+- how many steps to think;
+- which blocks and modules to call and how to mix their answers.
 
-Близко: Global Workspace Theory, Shared Global Workspace (Goyal и др., 2021), роутеры MoE. Чего нет: контроллера, который управляет глубиной мышления и режимом воображения.
+Close: Global Workspace Theory, Shared Global Workspace (Goyal et al., 2021), MoE routers. What is missing: a controller that manages thinking depth and the imagination mode.
 
-### 5.7. Модули-плагины и обучение с обратной связью
+### 5.7. Plug-in modules and learning from feedback
 
-- К ядру цепляются модули ввода и вывода: текст, изображение, звук, действия. Язык - один из выходов, а не основа мышления.
-- Обучение как у человека: немного примеров + «хорошо/плохо» + итерации. Награда - скупой сигнал, основное обучение идёт от наблюдения и предсказания. RL меняет навыки, а не только стиль.
+- Input and output modules attach to the core: text, image, sound, actions. Language is one of the outputs, not the basis of thinking.
+- Learning as in humans: a few examples + "good/bad" + iterations. Reward is a sparse signal; most learning comes from observation and prediction. RL changes skills, not just style.
 
 ---
 
-## 6. Как всё связано
+## 6. How it all connects
 
 ```
-вход (текст / картинка / звук / действие)
-  -> модуль-энкодер
-  -> ПРОСТРАНСТВО ВООБРАЖЕНИЯ  <->  быстрая память
-       ^  обращение абстракции: суть -> конкретика
-       ^  итеративные шаги: cortex-block x N
-       ^  роутер: автоматически или подробно, сколько шагов
-  -> модуль-декодер
-  -> выход (текст / картинка / звук / действие)
+input (text / image / sound / action)
+  -> encoder module
+  -> IMAGINATION SPACE  <->  fast memory
+       ^  inverting abstraction: essence -> specifics
+       ^  iterative steps: cortex-block x N
+       ^  router: automatic or detailed, how many steps
+  -> decoder module
+  -> output (text / image / sound / action)
 
-удивление:  воображённое vs реальное -> что записать в память
-ночью:      быстрая память -> сон (воображаемые повторы, суть, чистка) -> медленное обновление блоков
-между людьми: обмен блоками через пространство воображения как общий язык
+surprise:      imagined vs real -> what to write into memory
+at night:      fast memory -> sleep (imagined replays, essence, pruning) -> slow update of blocks
+between people: exchanging blocks through the imagination space as a shared language
 ```
 
-Части известны по отдельности, связка не исследована. То, что она даёт больше суммы частей, - гипотеза, её проверяют шаги 1-3.
+The parts are known separately; the combination has not been studied. That it gives more than the sum of its parts is a hypothesis; steps 1-3 test it.
 
 ---
 
-## 7. Приоритеты
+## 7. Priorities
 
-| Уровень | Что | Шаги |
+| Level | What | Steps |
 |---|---|---|
-| Ядро | воображение как обращение абстракции (В1, В2) | 0, 1 |
-| Сразу за ядром | воображение для удивления и сна | 2, 3 |
-| Следующее | «а что если» и итеративное воображение (В3) | 4 |
-| Потом | воображение в разных модальностях (В4) | 5 |
-| Отложено | блоки, роутер, обмен блоками | 6 |
+| Core | imagination as inverting abstraction (I1, I2) | 0, 1 |
+| Right after the core | imagination for surprise and sleep | 2, 3 |
+| Next | "what if" and iterative imagination (I3) | 4 |
+| Later | imagination across modalities (I4) | 5 |
+| Deferred | blocks, router, block exchange | 6 |
 
-Правило: не начинать следующий уровень, пока по текущему нет результата, положительного или отрицательного.
+Rule: do not start the next level until the current one has a result, positive or negative.
 
 ---
 
-## 8. Что уже существует
+## 8. What already exists
 
-| Часть | Близкие работы | Чего там нет |
+| Part | Close work | What is missing there |
 |---|---|---|
-| Генерация от грубого к детальному | Cold Diffusion, Inverse Heat Dissipation, Blurring Diffusion, VAR, Diffusion Autoencoders | абстракции без меток как основы воображения |
-| Выученная лестница латентов | VDVAE, NVAE, Neural Diffusion Models | оценки по способностям воображения, связи с памятью |
-| Редактирование посреди генерации | SDEdit, Prompt-to-Prompt | явной сути, отделённой от деталей |
-| Модель мира | JEPA, World Models, Dreamer, Genie | воображения через абстракцию |
-| Думать в пространстве, а не словами | Coconut, Visual Sketchpad, recurrent depth | общего пространства для всех модальностей |
-| Общее пространство модальностей | CLIP, ImageBind, Platonic Representation Hypothesis | операций и симуляции в пространстве |
-| Итеративное ядро | HRM, TRM, Universal Transformer | модальностей, памяти |
-| Запоминать на лету | Titans, Nested Learning / Hope, fast weights | удивления из воображения |
-| Не забывать | generative replay, DDGR, brain-inspired replay | одного генератора на воображение, удивление и повтор |
-| Одинаковые блоки | RIMs, Thousand Brains, MoE | общего языка для обмена между моделями |
-| Роутер | Shared Global Workspace, роутеры MoE | управления режимом воображения |
-| Обмен модулями | task vectors, LoraHub, model stitching, relative representations | совместимости уникальных блоков с разным опытом |
+| Coarse-to-fine generation | Cold Diffusion, Inverse Heat Dissipation, Blurring Diffusion, VAR, Diffusion Autoencoders | label-free abstraction as the basis of imagination |
+| A learned ladder of latents | VDVAE, NVAE, Neural Diffusion Models | evaluation by imagination abilities, a link to memory |
+| Editing mid-generation | SDEdit, Prompt-to-Prompt | an explicit essence separated from details |
+| World model | JEPA, World Models, Dreamer, Genie | imagination through abstraction |
+| Thinking in a space, not in words | Coconut, Visual Sketchpad, recurrent depth | a shared space for all modalities |
+| A shared space for modalities | CLIP, ImageBind, Platonic Representation Hypothesis | operations and simulation in the space |
+| Iterative core | HRM, TRM, Universal Transformer | modalities, memory |
+| Memorising on the fly | Titans, Nested Learning / Hope, fast weights | surprise from imagination |
+| Not forgetting | generative replay, DDGR, brain-inspired replay | one generator for imagination, surprise and replay |
+| Identical blocks | RIMs, Thousand Brains, MoE | a shared language for exchange between models |
+| Router | Shared Global Workspace, MoE routers | control of the imagination mode |
+| Module exchange | task vectors, LoraHub, model stitching, relative representations | compatibility of unique blocks with different experience |
 
 ---
 
-## 9. План экспериментов
+## 9. Experiment plan
 
-### 9.1. Правила
+### 9.1. Rules
 
-- Одностраничник до запуска: гипотеза, функция потерь, бейзлайны, пороги успеха и провала числами.
-- Сильные бейзлайны, а не «с нуля».
-- Равный бюджет: одинаковое число параметров и шагов обучения.
-- Абляция: убрать свою идею и посмотреть, что изменится.
-- Минимум 3 сида, показывать разброс.
-- Мерить ровно то, что заявляешь.
-- Начинать с игрушечных данных, где результат видно глазами, вторая точка обязательно сложнее (CIFAR-10).
-- Отрицательный результат записывается так же подробно, как положительный.
+- A one-pager before every run: hypothesis, loss function, baselines, numeric success and failure thresholds.
+- Strong baselines, not "from scratch".
+- Equal budget: the same number of parameters and training steps.
+- Ablation: remove your idea and see what changes.
+- At least 3 seeds, show the spread.
+- Measure exactly what you claim.
+- Start with toy data where the result is visible by eye; the second point must be harder (CIFAR-10).
+- A negative result is written up as thoroughly as a positive one.
 
-### 9.2. Шаг 0. 1-2 вечера: бенч воображения
+### 9.2. Step 0. 1-2 evenings: the imagination bench
 
-- Репозиторий, MLflow, фиксированные сиды, шаблон одностраничника.
-- Проверка свежих работ за 2025-2026 по разделу 4.2.
-- Данные: Morpho-MNIST (MNIST с измеряемыми толщиной, наклоном, шириной и длиной штриха), Fashion-MNIST, CIFAR-10.
-- Судьи: обученные и замороженные классификаторы для каждого набора; для стиля - измерители Morpho-MNIST.
-- Скрипт, который по любой генеративной модели считает В1 и В2 одинаково.
+- Repository, MLflow, fixed seeds, a one-pager template.
+- A check of recent 2025-2026 work along section 4.2.
+- Data: Morpho-MNIST (MNIST with measurable stroke thickness, slant, width and length), Fashion-MNIST, CIFAR-10.
+- Judges: trained and frozen classifiers for each dataset; for style, the Morpho-MNIST measurers.
+- A script that scores I1 and I2 the same way for any generative model.
 
-### 9.3. Шаг 1. 2-3 выходных: воображение на картинках (В1, В2)
+### 9.3. Step 1. 2-3 weekends: imagination on images (I1, I2)
 
-Варианты модели:
-- **1а. Ручная абстракция** (проверка установки): размытие -> уменьшение -> потеря контраста -> эмбеддинг класса, обратный процесс как в Cold Diffusion. Ловушка: детерминированное разрушение схлопывает генерацию в среднее; скорее всего, нужен шум на каждом шаге.
-- **1б. Выученная абстракция с меткой сверху:** иерархический энкодер, z_T привязан к эмбеддингу класса.
-- **1в. Выученная абстракция без меток:** z_T - маленький латент, найденный моделью. Главный кандидат.
+Model variants:
+- **1a. Hand-crafted abstraction** (setup check): blurring -> downscaling -> loss of contrast -> class embedding, reverse process as in Cold Diffusion. Trap: deterministic destruction collapses generation to the mean; noise at every step is most likely needed.
+- **1b. Learned abstraction with a label on top:** a hierarchical encoder, z_T tied to a class embedding.
+- **1c. Learned abstraction without labels:** z_T is a small latent found by the model. The main candidate.
 
-Бейзлайны (тот же бюджет):
-- условная DDPM, для В2 с подменой класса посреди генерации (в духе SDEdit);
-- иерархический VAE (VDVAE-подобный).
+Baselines (same budget):
+- conditional DDPM; for I2, with the class swapped mid-generation (in the spirit of SDEdit);
+- a hierarchical VAE (VDVAE-like).
 
-Метрики и пороги:
+Metrics and thresholds:
 
-| Способность | Метрика | Успех |
+| Ability | Metric | Success |
 |---|---|---|
-| Правдоподобие (предусловие) | точность судьи на сгенерированном | не ниже лучшего бейзлайна минус 2 п.п. |
-| В1: разнообразие из одной сути | recall в признаках судьи, среднее попарное расстояние внутри одной сути | не ниже лучшего бейзлайна |
-| В2: подмена сути сохраняет стиль | доля картинок с новым классом по судье; корреляция толщины и наклона до и после (Morpho-MNIST) | новый класс >= 90%, корреляция стиля выше обоих бейзлайнов минимум на 0.1 |
-| В2: подмена стиля сохраняет суть | доля картинок, где судья видит прежний класс, после изменения толщины или наклона | >= 95% и не ниже бейзлайнов |
-| Суть не равна метке (для 1в) | точность линейной пробы класса из z_T; разнообразие генерации из одного z_T | проба >= 90%, и разные z_T одного класса дают заметно разные картинки |
-| Цена | шагов генерации при равном качестве | не больше, чем у DDPM |
+| Plausibility (precondition) | judge accuracy on generated samples | not below the best baseline minus 2 pp |
+| I1: diversity from one essence | recall in judge features, mean pairwise distance within one essence | not below the best baseline |
+| I2: swapping the essence keeps the style | share of images with the new class by the judge; correlation of thickness and slant before and after (Morpho-MNIST) | new class >= 90%, style correlation above both baselines by at least 0.1 |
+| I2: swapping the style keeps the essence | share of images where the judge sees the original class after changing thickness or slant | >= 95% and not below the baselines |
+| Essence is not the label (for 1c) | linear-probe class accuracy from z_T; generation diversity from one z_T | probe >= 90%, and different z_T of one class give noticeably different images |
+| Cost | generation steps at equal quality | no more than DDPM |
 
-Провал: ни 1б, ни 1в не лучше бейзлайнов по В2 и не лучше ни одного по В1. Тогда «воображение как обращение абстракции» не даёт ничего сверх существующих генеративных моделей. Это записывается как результат, и выбирается следующий кандидат из 4.3.
+Failure: neither 1b nor 1c beats the baselines on I2, and neither beats either baseline on I1. Then "imagination as inverting abstraction" gives nothing beyond existing generative models. This is recorded as a result, and the next candidate from 4.3 is chosen.
 
-Вторая точка: повторить лучший вариант на CIFAR-10 (В1 и подмена класса по судье, без измерителей стиля).
+Second point: repeat the best variant on CIFAR-10 (I1 and class swap by the judge, without style measurers).
 
-### 9.4. Шаг 2. 1-2 выходных: сон через воображение
+### 9.4. Step 2. 1-2 weekends: sleep through imagination
 
-- Split-MNIST в режиме class-incremental только как проверка установки. Основной замер - Split-Fashion-MNIST, затем Split-CIFAR-10.
-- Ядро-классификатор + быстрая память + фаза сна, где модель из шага 1 генерирует повторы прошлого.
-- Сравнить:
-  1. просто дообучение (ожидаем сильное забывание);
-  2. совместное обучение на всех данных (потолок, недостижимый ориентир);
-  3. буфер реальных примеров того же объёма в байтах, что и генератор (честная граница);
-  4. generative replay с обычной диффузией того же размера (как DDGR);
-  5. сон через воображение (модель из шага 1).
-- Абляция сна: только повтор -> + выделение сути -> + чистка.
-- Метрики: средняя точность по всем задачам в конце; забывание (падение точности на первой задаче); В1 и В2 модели воображения после всех фаз сна (не испортилось ли воображение).
-- Успех: вариант 5 не хуже варианта 4 и в пределах 3 п.п. от варианта 3; В1-В2 после сна падают не больше чем на 5%.
-- Ожидание: на Split-CIFAR-10 генеративный повтор исторически слаб, провал там вероятен и тоже информативен.
+- Split-MNIST in class-incremental mode only as a setup check. The main measurement is Split-Fashion-MNIST, then Split-CIFAR-10.
+- A core classifier + fast memory + a sleep phase in which the model from step 1 generates replays of the past.
+- Compare:
+  1. plain fine-tuning (strong forgetting expected);
+  2. joint training on all data (the ceiling, an unreachable reference);
+  3. a buffer of real examples of the same size in bytes as the generator (the fair bound);
+  4. generative replay with ordinary diffusion of the same size (like DDGR);
+  5. sleep through imagination (the model from step 1).
+- Sleep ablation: replay only -> + essence extraction -> + pruning.
+- Metrics: mean accuracy over all tasks at the end; forgetting (accuracy drop on the first task); I1 and I2 of the imagination model after all sleep phases (has imagination degraded).
+- Success: variant 5 is no worse than variant 4 and within 3 pp of variant 3; I1-I2 drop by no more than 5% after sleep.
+- Expectation: on Split-CIFAR-10 generative replay is historically weak; failure there is likely and also informative.
 
-### 9.5. Шаг 3. 1-2 выходных: удивление из воображения
+### 9.5. Step 3. 1-2 weekends: surprise from imagination
 
-- Определение до запуска: удивление = ошибка восстановления примера на уровне t лестницы (основной вариант) и ELBO (запасной).
-- Удивление решает, что класть в быструю память фиксированного размера.
-- Сравнить со способами отбора: случайный, reservoir sampling, herding (как в iCaRL), по потере классификатора.
-- Смотреть глазами, что попало в память: отбор по удивлению любит выбросы и плохо размеченные примеры.
-- Единая модель против стандартного пайплайна: (А) одна модель для повтора и удивления; (Б) отдельный генератор для повтора + отбор по потере классификатора, тот же суммарный бюджет параметров.
-- Успех: удивление лучше лучшего из простых способов отбора минимум на 2 п.п. при том же размере памяти; (А) не хуже (Б) больше чем на 2 п.п.
-- Провал: удивление не лучше reservoir, или (А) заметно хуже (Б). Тогда связка «воображение = удивление = сон» - красивая аналогия, а не инженерный принцип.
+- Definition before the run: surprise = reconstruction error of an example at level t of the ladder (main option) and ELBO (fallback).
+- Surprise decides what goes into a fixed-size fast memory.
+- Compare with selection methods: random, reservoir sampling, herding (as in iCaRL), by classifier loss.
+- Look by eye at what got into memory: selection by surprise favours outliers and mislabelled examples.
+- Single model vs standard pipeline: (A) one model for replay and surprise; (B) a separate generator for replay + selection by classifier loss, the same total parameter budget.
+- Success: surprise beats the best simple selection method by at least 2 pp at the same memory size; (A) is no worse than (B) by more than 2 pp.
+- Failure: surprise is no better than reservoir, or (A) is clearly worse than (B). Then the "imagination = surprise = sleep" link is a nice analogy, not an engineering principle.
 
-### 9.6. Точка решения после шагов 1-3
+### 9.6. Decision point after steps 1-3
 
-- Тезис подтвердился хотя бы частично: записать результаты (короткая статья для воркшопа или открытый отчёт с кодом) и идти в шаги 4-6.
-- Не подтвердился: записать отрицательный результат, вернуться к запасным формулировкам из 4.3, выбрать следующую.
+- The thesis is confirmed at least partially: write up the results (a short workshop paper or an open report with code) and go to steps 4-6.
+- Not confirmed: write up the negative result, return to the fallback formulations from 4.3, pick the next one.
 
-### 9.7. Шаг 4. 2-3 выходных: «а что если» и итеративное воображение (В3)
+### 9.7. Step 4. 2-3 weekends: "what if" and iterative imagination (I3)
 
-- Мир на сетке: несколько объектов с цветом и формой, простые правила (сдвиг, перекраска, поворот, столкновение).
-- Задача: по начальному состоянию и последовательности вмешательств вообразить итоговое состояние.
-- Модели: TRM-подобное итеративное ядро поверх пространства из шага 1; бейзлайны - обычный трансформер того же размера и TRM с одним проходом (абляция итераций).
-- Тест на понимание: учить на цепочках до 5 шагов, проверять на 10-15.
-- Метрики: точное совпадение итогового состояния по длине цепочки (кривая, а не одно число); доля ошибок, где свойства перепутаны между объектами.
-- Ожидаемая поломка: путаница свойств между объектами. Добавить слоты и сравнить.
-- Успех: на длине 10 точность не меньше половины от точности на длине 5; слоты снижают ошибки связывания минимум вдвое.
-- Ресурсы: одна GPU для маленькой сетки. Полный ARC-AGI для TRM по README - около 4 H100 на 3 дня, это аренда.
+- A grid world: several objects with colour and shape, simple rules (move, recolour, rotate, collide).
+- Task: given an initial state and a sequence of interventions, imagine the final state.
+- Models: a TRM-like iterative core on top of the space from step 1; baselines — an ordinary transformer of the same size and TRM with a single pass (ablation of iterations).
+- Understanding test: train on chains of up to 5 steps, test on 10-15.
+- Metrics: exact match of the final state by chain length (a curve, not a single number); the share of errors where properties are mixed up between objects.
+- Expected failure: properties mixed up between objects. Add slots and compare.
+- Success: at length 10, accuracy is at least half of the accuracy at length 5; slots cut binding errors at least in half.
+- Resources: one GPU for a small grid. Full ARC-AGI for TRM per its README is about 4 H100 for 3 days, that is a rental.
 
-### 9.8. Шаг 5. Позже: воображение в разных модальностях (В4)
+### 9.8. Step 5. Later: imagination across modalities (I4)
 
-- Игрушечная точка: MNIST + Free Spoken Digit Dataset (одна и та же цифра как картинка и как звук). Общая суть, развёртка в любую модальность.
-- Тест: суть из звука -> картинка, суть из картинки -> звук; судьи для обеих модальностей; В1-В2 внутри каждой.
-- Серьёзная точка: общее пространство от учителей (CLIP для картинок и текста, CLAP для звука), поиск картинки по звуку (recall@k против ImageBind).
-- Здесь же проверяется, может ли лестница абстракции быть общей для модальностей.
+- Toy point: MNIST + Free Spoken Digit Dataset (the same digit as an image and as a sound). A shared essence, unfolding into any modality.
+- Test: essence from sound -> image, essence from image -> sound; judges for both modalities; I1-I2 within each.
+- Serious point: a shared space from teachers (CLIP for images and text, CLAP for sound), image retrieval by sound (recall@k vs ImageBind).
+- The same step tests whether the abstraction ladder can be shared across modalities.
 
-### 9.9. Шаг 6. Позже: блоки, роутер, обмен
+### 9.9. Step 6. Later: blocks, router, exchange
 
-- N одинаковых cortex-block, роутер выбирает, кого позвать и сколько шагов думать.
-- Бейзлайны: RIMs, обычный MoE.
-- Специализация: взаимная информация между номером блока и типом задачи.
-- Обмен блоками между двумя моделями через пространство воображения. Три интерфейса: без адаптации, линейная сшивка, relative representations.
-- Главная метрика - всё та же: улучшаются ли В1-В4.
+- N identical cortex-blocks; the router chooses whom to call and how many steps to think.
+- Baselines: RIMs, ordinary MoE.
+- Specialisation: mutual information between block index and task type.
+- Exchanging blocks between two models through the imagination space. Three interfaces: no adaptation, linear stitching, relative representations.
+- The main metric is still the same: do I1-I4 improve.
 
 ---
 
-## 10. Риски
+## 10. Risks
 
-| Риск | Как заметить рано | Что делать |
+| Risk | How to notice early | What to do |
 |---|---|---|
-| Размах: много идей на одного человека | прошёл месяц, шаг 1 не закрыт | держаться таблицы приоритетов из раздела 7 |
-| Суть вырождается в метку класса | z_T одного класса дают почти одинаковые картинки | вариант 1в без меток, ограничение ёмкости, линейные пробы |
-| Выученная лестница вырождается в обычное сжатие | уровни z_t не различаются по смыслу, подмена на середине не работает | явное ограничение ёмкости по уровням, пробы на каждом уровне |
-| Обычная диффузия уже делает то же самое | бейзлайн с подменой условия не хуже по В2 | признать, сместить акцент на сон и удивление или на запасные формулировки |
-| Игрушечные данные ничего не доказывают | всё работает на MNIST и ломается на CIFAR | CIFAR-10 как обязательная вторая точка |
-| Идею уже сделали в 2025-2026 | поиск в шаге 0 | сместить акцент на то, чего нет: единая модель и бенч воображения |
-| Сны портят воображение: ошибки генератора копятся от задачи к задаче | В1-В2 падают с каждой фазой сна | замер в шаге 2, подмешивать немного реальных примеров |
+| Scope: many ideas for one person | a month has passed and step 1 is not closed | stick to the priority table in section 7 |
+| The essence degenerates into the class label | z_T of one class give almost identical images | variant 1c without labels, capacity limits, linear probes |
+| The learned ladder degenerates into ordinary compression | levels z_t do not differ in meaning, a swap in the middle does not work | explicit per-level capacity limits, probes at every level |
+| Ordinary diffusion already does the same | the baseline with a swapped condition is no worse on I2 | admit it, shift the focus to sleep and surprise or to the fallback formulations |
+| Toy data proves nothing | everything works on MNIST and breaks on CIFAR | CIFAR-10 as the mandatory second point |
+| The idea was already done in 2025-2026 | the search in step 0 | shift the focus to what is missing: the single model and the imagination bench |
+| Sleep corrupts imagination: generator errors accumulate from task to task | I1-I2 drop with every sleep phase | measure in step 2, mix in a few real examples |
 
 ---
 
-## 11. Предыстория
+## 11. Background
 
-Проект вырос из магистерской работы 2023 года («Ускорение обучения с помощью мнимой предобученной нейронной сети», КазНУ). Исходная мысль была шире: универсальное ядро, которое понимает мир в сжатом виде, учится от больших моделей и управляется «префронтальной корой».
+The project grew out of a 2023 master's thesis ("Accelerating training with an imaginary pretrained neural network", KazNU). The original idea was broader: a universal core that understands the world in compressed form, learns from large models and is controlled by a "prefrontal cortex".
 
-Тогда это не проявилось по трём причинам: слой объединения был FC без состояния и итераций; цель обучения была классификацией CIFAR-10; сравнение шло с обучением с нуля, без замеров времени, абляций и сидов. Правила раздела 9.1 - прямой вывод из этого.
+It did not work out then for three reasons: the merging layer was a stateless FC layer without iterations; the training objective was CIFAR-10 classification; the comparison was against training from scratch, without timing, ablations or seeds. The rules in section 9.1 follow directly from this.
 
 ---
 
-## 12. Что почитать
+## 12. Reading list
 
-Воображение и генерация от грубого к детальному:
+Imagination and coarse-to-fine generation:
 - DDPM, Ho et al., 2020 - https://arxiv.org/abs/2006.11239
 - Cold Diffusion, Bansal et al., 2022 - https://arxiv.org/abs/2208.09392
 - Generative Modelling with Inverse Heat Dissipation, Rissanen et al., 2022 - https://arxiv.org/abs/2206.13397
@@ -397,7 +397,7 @@ TRM (Tiny Recursive Model, 2025): около 7M параметров, по кр�
 - Prompt-to-Prompt, Hertz et al., 2022 - https://arxiv.org/abs/2208.01626
 - Morpho-MNIST, Castro et al., 2018 - https://arxiv.org/abs/1809.10780
 
-Модели мира и пространство представлений:
+World models and representation spaces:
 - World Models, Ha & Schmidhuber, 2018 - https://arxiv.org/abs/1803.10122
 - DreamerV3, Hafner et al., 2023 - https://arxiv.org/abs/2301.04104
 - I-JEPA, Assran et al., 2023 - https://arxiv.org/abs/2301.08243
@@ -408,24 +408,24 @@ TRM (Tiny Recursive Model, 2025): около 7M параметров, по кр�
 - The Platonic Representation Hypothesis, 2024 - https://arxiv.org/abs/2405.07987
 - Pretrained Transformers as Universal Computation Engines, Lu et al., 2021 - https://arxiv.org/abs/2103.05247
 
-Итеративное мышление и объекты:
+Iterative thinking and objects:
 - Less is More: Recursive Reasoning with Tiny Networks (TRM), 2025 - https://arxiv.org/abs/2510.04871
 - Adaptive Computation Time, Graves, 2016 - https://arxiv.org/abs/1603.08983
 - Universal Transformers, 2018 - https://arxiv.org/abs/1807.03819
 - Slot Attention, Locatello et al., 2020 - https://arxiv.org/abs/2006.15055
-- Coconut (рассуждение в латентном пространстве), 2024 - https://arxiv.org/abs/2412.06769
+- Coconut (reasoning in a latent space), 2024 - https://arxiv.org/abs/2412.06769
 
-Память, забывание, сон:
+Memory, forgetting, sleep:
 - Titans, 2024 - https://arxiv.org/abs/2501.00663
 - Nested Learning (Google, 2025) - https://research.google/blog/introducing-nested-learning-a-new-ml-paradigm-for-continual-learning/
 - Continual Learning with Deep Generative Replay, 2017 - https://arxiv.org/abs/1705.08690
 - DDGR: Continual Learning with Deep Diffusion-based Generative Replay, Gao & Liu, ICML 2023
 - Brain-inspired replay for continual learning with artificial neural networks, van de Ven et al., Nature Communications, 2020
-- iCaRL (herding для отбора в память), Rebuffi et al., 2016 - https://arxiv.org/abs/1611.07725
+- iCaRL (herding for memory selection), Rebuffi et al., 2016 - https://arxiv.org/abs/1611.07725
 - Prioritized Experience Replay, 2015 - https://arxiv.org/abs/1511.05952
 - Sleep Inspires Insight, Wagner et al., Nature, 2004
 
-Блоки, головы, роутер, обмен:
+Blocks, heads, router, exchange:
 - Recurrent Independent Mechanisms, Goyal et al., 2019 - https://arxiv.org/abs/1909.10893
 - Coordination Among Neural Modules Through a Shared Global Workspace, Goyal et al., 2021 - https://arxiv.org/abs/2103.01197
 - Analyzing Multi-Head Self-Attention (Voita et al.), 2019 - https://arxiv.org/abs/1905.09418
@@ -435,7 +435,7 @@ TRM (Tiny Recursive Model, 2025): около 7M параметров, по кр�
 - Revisiting Model Stitching to Compare Neural Representations, Bansal et al., 2021 - https://arxiv.org/abs/2106.07682
 - Editing Models with Task Arithmetic, 2022 - https://arxiv.org/abs/2212.04089
 - LoraHub, 2023 - https://arxiv.org/abs/2307.13269
-- Thousand Brains Project (Numenta) и книга Джеффа Хокинса «A Thousand Brains»
+- Thousand Brains Project (Numenta) and Jeff Hawkins's book "A Thousand Brains"
 
-Данные:
-- Free Spoken Digit Dataset (произнесённые цифры, для шага 5)
+Data:
+- Free Spoken Digit Dataset (spoken digits, for step 5)
