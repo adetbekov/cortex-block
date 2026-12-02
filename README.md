@@ -1,27 +1,27 @@
 # cortex-block
 
-Исследовательский проект про воображение в нейросетях: может ли маленькая модель представлять, а не только узнавать и повторять шаблоны.
+A research project about imagination in neural networks: can a small model imagine, not just recognise and repeat patterns.
 
-**Рабочая гипотеза:** воображение — это обращение абстракции. Прямой процесс убирает детали до сути, обратный разворачивает из сути конкретику, каждый раз немного разную.
+**Working hypothesis:** imagination is inverting abstraction. The forward process removes details down to the essence; the reverse process unfolds specifics from the essence, slightly different each time.
 
-**Центральный тезис:** модель, обученная обращать выученную абстракцию, воображает лучше (по В1 и В2), чем условная диффузия и иерархический VAE того же размера.
+**Central thesis:** a model trained to invert a learned abstraction imagines better (on I1 and I2) than a conditional diffusion model and a hierarchical VAE of the same size.
 
-## Бенч воображения
+## Imagination bench
 
-| | Способность |
+| | Ability |
 |---|---|
-| В1 | Из одной сути развернуть много разных правдоподобных вариантов |
-| В2 | Поменять одно свойство, не ломая остальные |
-| В3 | Ответить на «а что если» с согласованными последствиями |
-| В4 | Одна суть разворачивается в разные модальности |
+| I1 | Unfold many different plausible variants from one essence |
+| I2 | Change one property without breaking the rest |
+| I3 | Answer "what if" with consistent consequences |
+| I4 | One essence unfolds into different modalities |
 
-## Статус
+## Status
 
-Шаг 0 — бенч воображения (MLflow, фиксированные сиды, судьи-классификаторы, скрипт В1/В2 на Morpho-MNIST / Fashion-MNIST / CIFAR-10, обзор работ 2025–2026).
+Step 0 — the imagination bench (MLflow, fixed seeds, judge classifiers, an I1/I2 script on Morpho-MNIST / Fashion-MNIST / CIFAR-10, a review of 2025–2026 work).
 
-Полный план, тезисы, критерии провала и литература: [docs/plan.md](docs/plan.md).
+Full plan, theses, failure criteria and reading list: [docs/plan.md](docs/plan.md).
 
-Отрицательный результат записывается так же подробно, как положительный.
+A negative result is written up as thoroughly as a positive one.
 
 ## License
 
