@@ -1,0 +1,35 @@
+[project]
+name = "cortex-block"
+version = "0.1.0"
+description = "Imagination bench (I1/I2) and experiments for cortex-block"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = [
+    "torch>=2.5",
+    "torchvision>=0.20",
+    "mlflow-skinny>=3.1",
+    "numpy",
+    "morpho-mnist",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+# CPU wheels: the bench runs on a laptop/CI; swap the index for CUDA on a GPU box.
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+morpho-mnist = { git = "https://github.com/dccastro/Morpho-MNIST", rev = "3a20ed3b4a9b80ed0e01d6bf7d9f2b8b896a5ffe" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
