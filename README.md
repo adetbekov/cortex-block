@@ -30,6 +30,15 @@ uv run pytest
 - Experiment one-pager template: [docs/onepager-template.md](docs/onepager-template.md)
 - Recent work 2025–2026: [docs/related-work-2025-2026.md](docs/related-work-2025-2026.md)
 
+Step 1.1 — two same-budget baselines (conditional DDPM, VDVAE-like hierarchical VAE) and the frozen step-1 one-pager.
+
+```bash
+uv run python -m bench.evaluate --model models.ddpm:seed0 --dataset morpho-mnist --seeds 0 1 2
+```
+
+- Step-1 one-pager (budget, rules, thresholds): [docs/onepagers/step1.md](docs/onepagers/step1.md)
+- Baselines, results, reproduction: [docs/step1-baselines.md](docs/step1-baselines.md)
+
 Full plan, theses, failure criteria and reading list: [docs/plan.md](docs/plan.md).
 
 A negative result is written up as thoroughly as a positive one.
