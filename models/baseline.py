@@ -1,0 +1,77 @@
+"""Shared part of the step-1 baselines: the bench protocol on top of a model's own sampler, the style handle, and
+checkpoints from GitHub Release `baselines-v1` (same pattern as bench/judges.py). Rules: docs/onepagers/step1.md."""
+
+import torch
+from torch import nn
+
+from bench.judges import CKPT_DIR, sha256
+
+RELEASE_URL = "https://github.com/adetbekov/cortex-block/releases/download/baselines-v1"
+SHA256: dict[str, str] = {}  # checkpoint file name -> sha256, pinned once the release exists
+CHUNK = 500  # images per pass inside the protocol methods
+
+
+def batched(fn, *xs: torch.Tensor) -> torch.Tensor:
+    """fn over CHUNK-sized slices of equally long tensors, outputs concatenated."""
+    return torch.cat([fn(*parts) for parts in zip(*(x.split(CHUNK) for x in xs))])
+
+
+class Baseline(nn.Module):
+    """A model implements sample / class_swap / encode / decode and gets the bench protocol (bench/protocol.py).
+    `cal` holds what scripts/calibrate.py fitted on the held-out train data: the knobs and the style directions."""
+
+    def __init__(self):
+        super().__init__()
+        self.cal: dict = {}
+
+    @torch.no_grad()
+    def generate(self, labels, generator):
+        return batched(lambda y: self.sample(y, generator, self.cal["gen_knob"]), labels)
+
+    @torch.no_grad()
+    def swap_class(self, images, labels, new_labels, generator):
+        depth, knob = self.cal["swap_depth"], self.cal["swap_knob"]
+        return batched(lambda x, y, n: self.class_swap(x, y, n, generator, depth, knob), images, labels, new_labels)
+
+    @torch.no_grad()
+    def swap_style(self, images, labels, attribute, delta, generator):
+        """The style handle: shift the image's latent along its class's attribute direction by the step that moves
+        the fitted (linear) attribute by `delta`, then decode under the same class. Deterministic: `generator` unused."""
+        direction, slope = self.cal["directions"][attribute], self.cal["slopes"][attribute]
+
+        def edit(x, y, d):
+            return self.decode(self.encode(x, y) + (d / slope[y])[:, None] * direction[y], y)
+
+        return batched(edit, images, labels, delta.float())
+
+
+def fit_directions(u: torch.Tensor, labels: torch.Tensor, attr: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Per class: the unit direction of the covariance between latent `u` [N, D] and attribute `attr` [N] (NaN = not
+    measured, skipped), and the slope of the attribute along it (attribute units per unit of latent)."""
+    dirs, slopes = [], []
+    for c in range(10):
+        m = (labels == c) & attr.isfinite()
+        uc, a = u[m] - u[m].mean(0), attr[m] - attr[m].mean()
+        d = uc.T @ a
+        d = d / d.norm()
+        p = uc @ d
+        dirs.append(d)
+        slopes.append((p @ a) / (p @ p))
+    return torch.stack(dirs), torch.stack(slopes)
+
+
+def load(cls, name: str, seed: int, dataset: str) -> Baseline:
+    """Factory body for `--model models.<name>:seed<k>`: the released, calibrated checkpoint of training seed k."""
+    if dataset != "morpho-mnist":
+        raise ValueError(f"step-1 baselines are trained on MNIST only, not {dataset}")
+    path = CKPT_DIR / f"baseline-{name}-s{seed}.pt"
+    if not path.exists():
+        CKPT_DIR.mkdir(parents=True, exist_ok=True)
+        torch.hub.download_url_to_file(f"{RELEASE_URL}/{path.name}", str(path))
+    if path.name in SHA256 and sha256(path) != SHA256[path.name]:
+        raise RuntimeError(f"{path}: sha256 mismatch with models.baseline.SHA256; delete it to re-download")
+    ck = torch.load(path, weights_only=True)
+    model = cls(**ck["config"])
+    model.load_state_dict(ck["state_dict"])
+    model.cal = ck["cal"]
+    return model.eval().requires_grad_(False)
