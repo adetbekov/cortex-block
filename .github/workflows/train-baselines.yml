@@ -14,7 +14,7 @@ on:
         default: "[0, 1, 2]"
       steps:
         description: Optimizer steps; the budget is the default, fewer only for smoke runs
-        default: "8000"
+        default: "10000"
       weights_run:
         description: Skip training and evaluate the weights artifacts of this earlier run id
         default: ""
@@ -26,6 +26,9 @@ on:
 permissions:
   contents: read
   actions: read
+
+env:
+  OMP_NUM_THREADS: 4  # torch defaults to 2 on the 4-vCPU runner; 4 is ~20% faster for the DDPM
 
 jobs:
   train:

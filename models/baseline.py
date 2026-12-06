@@ -9,6 +9,7 @@ from bench.judges import CKPT_DIR, sha256
 RELEASE_URL = "https://github.com/adetbekov/cortex-block/releases/download/baselines-v1"
 SHA256: dict[str, str] = {}  # checkpoint file name -> sha256, pinned once the release exists
 CHUNK = 500  # images per pass inside the protocol methods
+PCS = 32  # principal components of a class's latents that the style direction lives in
 
 
 def batched(fn, *xs: torch.Tensor) -> torch.Tensor:
@@ -45,14 +46,15 @@ class Baseline(nn.Module):
         return batched(edit, images, labels, delta.float())
 
 
-def fit_directions(u: torch.Tensor, labels: torch.Tensor, attr: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+def fit_directions(u: torch.Tensor, labels: torch.Tensor, attr: torch.Tensor, k: int = PCS) -> tuple[torch.Tensor, torch.Tensor]:
     """Per class: the unit direction of the covariance between latent `u` [N, D] and attribute `attr` [N] (NaN = not
-    measured, skipped), and the slope of the attribute along it (attribute units per unit of latent)."""
+    measured, skipped) within the class's top-k principal components, and the slope of the attribute along it."""
     dirs, slopes = [], []
     for c in range(10):
         m = (labels == c) & attr.isfinite()
         uc, a = u[m] - u[m].mean(0), attr[m] - attr[m].mean()
-        d = uc.T @ a
+        v = torch.linalg.svd(uc, full_matrices=False).Vh[:k]  # with D >> N the raw covariance is mostly noise
+        d = v.T @ (v @ (uc.T @ a))
         d = d / d.norm()
         p = uc @ d
         dirs.append(d)

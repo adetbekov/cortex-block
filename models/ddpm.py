@@ -97,7 +97,7 @@ class DDPM(Baseline):
     SWAP_DEPTHS = (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)  # t*/T for swap_class
     SWAP_KNOBS = (0.0, 1.0, 3.0)  # guidance w for swap_class
 
-    def __init__(self, ch=(32, 64, 128), emb=128):
+    def __init__(self, ch=(32, 64, 160), emb=128):
         super().__init__()
         self.config = {"ch": tuple(ch), "emb": emb}
         self.net = UNet(tuple(ch), emb)

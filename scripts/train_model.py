@@ -20,7 +20,7 @@ from models.hvae import HVAE
 
 MODELS = {"ddpm": DDPM, "hvae": HVAE}
 HELDOUT = 5000  # tail of the MNIST train split: calibration only (scripts/calibrate.py), never trained on
-BATCH, STEPS, WARMUP, EMA = 128, 8000, 500, 0.999
+BATCH, STEPS, WARMUP, EMA = 128, 10_000, 500, 0.999
 LR = {"ddpm": 5e-4, "hvae": 5e-4}
 CLIP = {"ddpm": 1.0, "hvae": 200.0}  # grad-norm clipping; VDVAE also skips updates above SKIP
 SKIP = {"ddpm": math.inf, "hvae": 400.0}

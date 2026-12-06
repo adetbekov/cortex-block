@@ -78,7 +78,7 @@ class HVAE(Baseline):
     GEN_KNOBS = (1.0, 0.9, 0.8, 0.7, 0.6)  # prior temperature for generate, least change first
     SWAP_KNOBS = (1.0, 0.8, 0.6)  # prior temperature of the redrawn groups in swap_class
 
-    def __init__(self, widths=(128, 128, 64, 32), enc_blocks=(2, 4, 3, 2), groups=(2, 8, 4, 2), zdim=16, bottleneck=0.25):
+    def __init__(self, widths=(192, 192, 64, 32), enc_blocks=(2, 4, 3, 2), groups=(2, 10, 4, 2), zdim=16, bottleneck=0.25):
         """widths, enc_blocks, groups: per resolution in RES order (1, 7, 14, 28 px); bottleneck: inner width / width."""
         super().__init__()
         self.config = {"widths": tuple(widths), "enc_blocks": tuple(enc_blocks), "groups": tuple(groups), "zdim": zdim,

@@ -29,7 +29,7 @@ GEN_TARGET = 0.96  # the strong-baseline bar is plausibility >= 0.95 on the benc
 SWAP_TARGET = 0.92  # the I2 bar is a new-class share >= 0.90 on the bench
 N_GEN = 100  # generated images per class for the generation knob
 N_SWAP = 500  # held-out images per point of the class-swap grid
-N_FIT = 2000  # held-out images for the style directions (the swap uses the first N_SWAP of them)
+N_FIT = 5000  # held-out images for the style directions: the whole tail (the swap uses the first N_SWAP)
 SEED = 0  # calibration RNG, the same for every checkpoint
 
 
