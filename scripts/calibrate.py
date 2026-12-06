@@ -13,6 +13,7 @@ what `--model models.<model>:seed<k>` loads) and results/calibration-<model>-s<s
 
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -109,6 +110,7 @@ def main() -> None:
     p.add_argument("--model", choices=list(MODELS), required=True)
     p.add_argument("--seed", type=int, required=True)
     a = p.parse_args()
+    torch.set_num_threads(os.cpu_count())
     result = calibrate(a.model, a.seed)
     out = Path("results") / f"calibration-{a.model}-s{a.seed}.json"
     out.parent.mkdir(parents=True, exist_ok=True)

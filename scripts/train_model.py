@@ -9,6 +9,7 @@ Batch and steps are the shared budget of docs/onepagers/step1.md; a lower --step
 import argparse
 import copy
 import math
+import os
 import time
 
 import torch
@@ -54,9 +55,10 @@ def train(name: str, seed: int, steps: int, out) -> dict:
         else:
             skipped += 1
         sched.step()
+        decay = min(EMA, (1 + step) / (10 + step))  # usual warm-up: early EMA weights are not mostly the init
         with torch.no_grad():
             for e, p in zip(ema.parameters(), model.parameters()):
-                e.lerp_(p, 1 - EMA)
+                e.lerp_(p, 1 - decay)
         losses.append(loss.item())
         if step % 100 == 0 or step == steps:
             sec = time.time() - t0
@@ -77,6 +79,7 @@ def main() -> None:
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--steps", type=int, default=STEPS)
     a = p.parse_args()
+    torch.set_num_threads(os.cpu_count())  # torch picks 2 on the 4-vCPU runner and ignores OMP_NUM_THREADS
     CKPT_DIR.mkdir(parents=True, exist_ok=True)
     out = CKPT_DIR / f"weights-{a.model}-s{a.seed}.pt"
     meta = train(a.model, a.seed, a.steps, out)
