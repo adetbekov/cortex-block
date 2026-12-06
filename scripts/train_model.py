@@ -46,7 +46,7 @@ def train(name: str, seed: int, steps: int, out) -> dict:
         if len(perm) < BATCH:
             perm = torch.randperm(len(x), generator=g)
         idx, perm = perm[:BATCH], perm[BATCH:]
-        loss = model.loss(x[idx], y[idx])
+        loss = model.loss(x[idx], y[idx], step / steps)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         norm = torch.nn.utils.clip_grad_norm_(model.parameters(), CLIP[name]).item()

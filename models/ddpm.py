@@ -102,7 +102,7 @@ class DDPM(Baseline):
         self.config = {"ch": tuple(ch), "emb": emb}
         self.net = UNet(tuple(ch), emb)
 
-    def loss(self, x, y):
+    def loss(self, x, y, progress=1.0):  # progress (share of training done) is unused here
         x0, e = x * 2 - 1, torch.randn_like(x)
         t = torch.randint(0, T, (len(x),))
         a = ABAR[t].view(-1, 1, 1, 1)

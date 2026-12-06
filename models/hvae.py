@@ -24,6 +24,7 @@ from torch import nn
 from models.baseline import Baseline, load
 
 RES = (1, 7, 14, 28)  # top-down order
+KL_WARMUP = 0.2  # share of training over which the KL weight ramps 0 -> 1 (as in NVAE); against early collapse
 
 
 class PixelLinear(nn.Linear):
@@ -136,10 +137,10 @@ class HVAE(Baseline):
             zs.append(z)
         return self.out(h), zs, kl
 
-    def loss(self, x, y):
+    def loss(self, x, y, progress=1.0):
         logits, _, kl = self.top_down(y, acts=self.bottom_up(x))
         rec = F.binary_cross_entropy_with_logits(logits, x, reduction="none").flatten(1).sum(1)
-        return ((rec + kl) / x[0].numel()).mean()
+        return ((rec + min(1.0, progress / KL_WARMUP) * kl) / x[0].numel()).mean()
 
     def sample(self, labels, g, t):
         return torch.sigmoid(self.top_down(labels, t=t, g=g)[0])
