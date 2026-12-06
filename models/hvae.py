@@ -26,8 +26,15 @@ from models.baseline import Baseline, load
 RES = (1, 7, 14, 28)  # top-down order
 
 
-def conv(cin: int, cout: int, k: int) -> nn.Conv2d:
-    return nn.Conv2d(cin, cout, k, padding=k // 2)
+class PixelLinear(nn.Linear):
+    """A 1x1 conv on a 1x1 map, as a matmul: oneDNN's conv path is very slow for that shape on CPU."""
+
+    def forward(self, x):
+        return super().forward(x.flatten(1))[:, :, None, None]
+
+
+def conv(cin: int, cout: int, k: int, res: int) -> nn.Module:
+    return PixelLinear(cin, cout) if res == 1 else nn.Conv2d(cin, cout, k, padding=k // 2)
 
 
 class Block(nn.Module):
@@ -36,7 +43,7 @@ class Block(nn.Module):
     def __init__(self, cin, cmid, cout, res, residual=False, zero_last=False, scale_last=1.0):
         super().__init__()
         k = 3 if res > 2 else 1
-        self.convs = nn.ModuleList([conv(cin, cmid, 1), conv(cmid, cmid, k), conv(cmid, cmid, k), conv(cmid, cout, 1)])
+        self.convs = nn.ModuleList([conv(cin, cmid, 1, res), conv(cmid, cmid, k, res), conv(cmid, cmid, k, res), conv(cmid, cout, 1, res)])
         self.residual = residual
         if zero_last:
             nn.init.zeros_(self.convs[-1].weight)
@@ -58,7 +65,7 @@ class Group(nn.Module):
         self.zdim = zdim
         self.enc = Block(2 * w, mid, 2 * zdim, res)
         self.prior = Block(w, mid, 2 * zdim + w, res, zero_last=True)
-        self.z_proj = nn.Conv2d(zdim, w, 1)
+        self.z_proj = conv(zdim, w, 1, res)
         self.z_proj.weight.data *= n_groups**-0.5
         self.resnet = Block(w, mid, w, res, residual=True, scale_last=n_groups**-0.5)
 
@@ -82,20 +89,20 @@ class HVAE(Baseline):
         self.SWAP_DEPTHS = tuple(range(n_groups, -1, -1))  # `keep`: input groups kept, most kept first
 
         # bottom-up: 28 -> 14 -> 7 -> 1 px
-        self.inp = conv(1, w[28], 3)
+        self.inp = conv(1, w[28], 3, 28)
         self.enc = nn.ModuleDict({
             str(r): nn.ModuleList([Block(w[r], mid[r], w[r], r, True, scale_last=n_enc**-0.5) for _ in range(n)])
             for r, n in zip(RES, enc_blocks)
         })
         up = RES[::-1]
-        self.enc_in = nn.ModuleDict({str(r): width_change(w[p], w[r]) for p, r in zip(up, up[1:])})
+        self.enc_in = nn.ModuleDict({str(r): width_change(w[p], w[r], r) for p, r in zip(up, up[1:])})
 
         # top-down: 1 -> 7 -> 14 -> 28 px
         self.res_of = [r for r, n in zip(RES, groups) for _ in range(n)]
         self.groups = nn.ModuleList([Group(w[r], mid[r], zdim, r, n_groups) for r in self.res_of])
         self.bias = nn.ParameterDict({str(r): nn.Parameter(torch.zeros(1, w[r], r, r)) for r in RES})
         self.y_emb = nn.ModuleDict({str(r): nn.Embedding(10, w[r]) for r in RES})
-        self.dec_in = nn.ModuleDict({str(r): width_change(w[p], w[r]) for p, r in zip(RES, RES[1:])})
+        self.dec_in = nn.ModuleDict({str(r): width_change(w[p], w[r], r) for p, r in zip(RES, RES[1:])})
         self.out = nn.Conv2d(w[28], 1, 1)
 
     def bottom_up(self, x):
@@ -151,8 +158,8 @@ class HVAE(Baseline):
         return torch.sigmoid(self.top_down(labels, given=zs)[0])
 
 
-def width_change(cin: int, cout: int) -> nn.Module:
-    return nn.Conv2d(cin, cout, 1) if cin != cout else nn.Identity()
+def width_change(cin: int, cout: int, res: int) -> nn.Module:
+    return conv(cin, cout, 1, res) if cin != cout else nn.Identity()
 
 
 seed0, seed1, seed2 = (partial(load, HVAE, "hvae", s) for s in range(3))
