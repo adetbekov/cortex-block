@@ -1,0 +1,87 @@
+"""Train a step-1 baseline on the MNIST train split minus its held-out tail; save the EMA weights.
+
+    uv run python -m scripts.train_model --model ddpm --seed 0
+
+Writes checkpoints/weights-<model>-s<seed>.pt (also every 1000 steps, so a killed job leaves something to inspect).
+Batch and steps are the shared budget of docs/onepagers/step1.md; a lower --steps is for smoke runs only.
+"""
+
+import argparse
+import copy
+import math
+import time
+
+import torch
+
+from bench import data
+from bench.judges import CKPT_DIR
+from models.ddpm import DDPM
+from models.hvae import HVAE
+
+MODELS = {"ddpm": DDPM, "hvae": HVAE}
+HELDOUT = 5000  # tail of the MNIST train split: calibration only (scripts/calibrate.py), never trained on
+BATCH, STEPS, WARMUP, EMA = 128, 8000, 500, 0.999
+LR = {"ddpm": 5e-4, "hvae": 5e-4}
+CLIP = {"ddpm": 1.0, "hvae": 200.0}  # grad-norm clipping; VDVAE also skips updates above SKIP
+SKIP = {"ddpm": math.inf, "hvae": 400.0}
+
+
+def train(name: str, seed: int, steps: int, out) -> dict:
+    torch.manual_seed(seed)  # init and the noise drawn inside loss()
+    g = torch.Generator().manual_seed(seed)  # data order
+    x, y = data.load("mnist", train=True)
+    x, y = x[:-HELDOUT], y[:-HELDOUT]
+    model = MODELS[name]()
+    ema = copy.deepcopy(model).requires_grad_(False)
+    opt = torch.optim.AdamW(model.parameters(), lr=LR[name], weight_decay=0.0)
+    sched = torch.optim.lr_scheduler.LambdaLR(
+        opt, lambda s: min(1.0, (s + 1) / WARMUP) * 0.5 * (1 + math.cos(math.pi * s / steps))
+    )
+    params = sum(p.numel() for p in model.parameters())
+    print(f"{name} seed {seed}: {params} parameters, {steps} steps x batch {BATCH}, {torch.get_num_threads()} threads", flush=True)
+
+    log, losses, skipped, perm, t0 = [], [], 0, torch.empty(0, dtype=torch.long), time.time()
+    for step in range(1, steps + 1):
+        if len(perm) < BATCH:
+            perm = torch.randperm(len(x), generator=g)
+        idx, perm = perm[:BATCH], perm[BATCH:]
+        loss = model.loss(x[idx], y[idx])
+        opt.zero_grad(set_to_none=True)
+        loss.backward()
+        norm = torch.nn.utils.clip_grad_norm_(model.parameters(), CLIP[name]).item()
+        if math.isfinite(norm) and norm < SKIP[name]:
+            opt.step()
+        else:
+            skipped += 1
+        sched.step()
+        with torch.no_grad():
+            for e, p in zip(ema.parameters(), model.parameters()):
+                e.lerp_(p, 1 - EMA)
+        losses.append(loss.item())
+        if step % 100 == 0 or step == steps:
+            sec = time.time() - t0
+            log.append({"step": step, "loss": sum(losses) / len(losses), "seconds": round(sec, 1), "skipped": skipped})
+            losses = []
+            print(f"step {step}: loss {log[-1]['loss']:.4f} grad {norm:.2f} skipped {skipped} "
+                  f"{sec / step:.2f} s/step, eta {sec / step * (steps - step) / 60:.0f} min", flush=True)
+        if step % 1000 == 0 or step == steps:
+            meta = {"steps": step, "batch": BATCH, "lr": LR[name], "params": params, "seconds": round(time.time() - t0),
+                    "skipped": skipped, "log": log}
+            torch.save({"model": name, "seed": seed, "config": model.config, "state_dict": ema.state_dict(), "train": meta}, out)
+    return meta
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--model", choices=list(MODELS), required=True)
+    p.add_argument("--seed", type=int, required=True)
+    p.add_argument("--steps", type=int, default=STEPS)
+    a = p.parse_args()
+    CKPT_DIR.mkdir(parents=True, exist_ok=True)
+    out = CKPT_DIR / f"weights-{a.model}-s{a.seed}.pt"
+    meta = train(a.model, a.seed, a.steps, out)
+    print(f"-> {out}: {meta['seconds']} s, {meta['skipped']} skipped updates, final loss {meta['log'][-1]['loss']:.4f}")
+
+
+if __name__ == "__main__":
+    main()
