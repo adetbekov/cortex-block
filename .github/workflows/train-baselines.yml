@@ -1,8 +1,9 @@
 name: train-baselines
 
-# Step-1 baselines (docs/onepagers/step1.md), manual only: CI never trains.
+# Every step-1 model (docs/onepagers/step1.md): the baselines, 1a-1c and the ablation. Manual only: CI never trains.
 # train: one standard runner job per (model, training seed). evaluate: per checkpoint, calibrate on the held-out
-# train tail, then score with the bench. Results and checkpoints are artifacts; checkpoints go to Release baselines-v1.
+# train tail, then score with the bench, the essence checks and the PNG grid. Results and checkpoints are artifacts;
+# checkpoints go to Release baselines-v1 (baselines) or step1-v1 (1a-1c, ablation).
 on:
   workflow_dispatch:
     inputs:
@@ -15,11 +16,18 @@ on:
       steps:
         description: Optimizer steps; the budget is the default, fewer only for smoke runs
         default: "10000"
+      stop:
+        description: End training after this many steps of that schedule (pilots); 0 = run it all
+        default: "0"
       weights_run:
         description: Skip training and evaluate the weights artifacts of this earlier run id
         default: ""
       evaluate:
         description: Calibrate and score after training
+        type: boolean
+        default: true
+      bench:
+        description: Score on the bench test data after calibrating (off = held-out tail only, for pilots)
         type: boolean
         default: true
 
@@ -43,7 +51,7 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run python -m scripts.train_model --model ${{ matrix.model }} --seed ${{ matrix.seed }} --steps ${{ inputs.steps }}
+      - run: uv run python -m scripts.train_model --model ${{ matrix.model }} --seed ${{ matrix.seed }} --steps ${{ inputs.steps }} --stop ${{ inputs.stop }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -73,13 +81,18 @@ jobs:
           run-id: ${{ inputs.weights_run || github.run_id }}
           github-token: ${{ github.token }}
       - run: uv run python -m scripts.calibrate --model ${{ matrix.model }} --seed ${{ matrix.seed }}
-      - run: >-
+      - if: inputs.bench
+        run: >-
           uv run python -m bench.evaluate --model models.${{ matrix.model }}:local${{ matrix.seed }}
           --dataset morpho-mnist --seeds 0 1 2 --out results/morpho-mnist__${{ matrix.model }}-s${{ matrix.seed }}.json
+      - if: inputs.bench
+        run: |
+          uv run python -m scripts.essence --model models.${{ matrix.model }}:local${{ matrix.seed }} --out results/essence-${{ matrix.model }}-s${{ matrix.seed }}.json
+          uv run python -m scripts.grids --model models.${{ matrix.model }}:local${{ matrix.seed }} --out results/grid-${{ matrix.model }}-s${{ matrix.seed }}.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: baseline-${{ matrix.model }}-s${{ matrix.seed }}
+          name: eval-${{ matrix.model }}-s${{ matrix.seed }}
           path: |
-            checkpoints/local/baseline-${{ matrix.model }}-s${{ matrix.seed }}.pt
+            checkpoints/local/
             results/
