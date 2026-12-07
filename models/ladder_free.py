@@ -7,8 +7,10 @@ groups (2 at 1 px, 10 at 7, 4 at 14, 2 at 28) inverts it: group i is drawn from 
 a finer one from the coarser ones plus noise (docs/plan.md, 4.1). Loss: the negative ELBO, as for the HVAE.
 
 The essence z_T is the first group, 16 numbers at 1 px. Left alone, the top of a VDVAE-like ladder stays empty: in
-two pilots (2,000 steps, held-out tail) the 7 px groups took everything and a linear probe read the class off z_T of
-1c at 0.31-0.44, with free bits on z_T or without. Two things make z_T the essence:
+three short pilots (2,000 steps, held-out tail) a linear probe read the class off z_T of 1b / 1c at 0.31-0.48. Three
+things make z_T the essence:
+- its posterior reads the 7 px map through a learned pooling (one 7x7 weight map per channel) instead of the average,
+  which keeps where the strokes are;
 - z_T enters the state at every resolution, as the label does in the conditional HVAE (generative skip connections,
   Dieng et al., 2019), so the decoder leans on it from the start;
 - nested dropout below z_T, as in the ordered codes of FlexTok: for a share P_CUT of the training images every group
@@ -56,6 +58,7 @@ class Ladder(HVAE):
         del self.y_emb  # the class enters no level; the essence does
         w = dict(zip(RES, self.config["widths"]))
         self.z_in = nn.ModuleDict({str(r): nn.Linear(self.config["zdim"], w[r]) for r in RES[1:]})
+        self.pool = nn.Conv2d(w[7], w[7], 7, groups=w[7])  # 7 px -> 1 px: one learned 7x7 map per channel
         if essence == "label":
             self.register_buffer("e_y", CODE * torch.eye(10, self.config["zdim"]))
         if flat:
@@ -66,6 +69,19 @@ class Ladder(HVAE):
             self.res_of = [1, *res]
         n_latent = sum(isinstance(m, Group) for m in self.groups)
         self.SWAP_DEPTHS = tuple(range(n_latent - 1, -1, -1))  # `keep`: groups below the essence kept, most first
+
+    def bottom_up(self, x):
+        """HVAE.bottom_up, but the 7 px map reaches 1 px through the learned pooling instead of the average: the
+        average throws away where the strokes are, and z_T was then the same for every image (pilot 3: 0.000 spread
+        of its posterior means)."""
+        acts, h = {}, self.inp(x)
+        for r in reversed(RES):
+            if r != 28:
+                h = self.enc_in[str(r)](self.pool(h) if r == 1 else F.adaptive_avg_pool2d(h, r))
+            for block in self.enc[str(r)]:
+                h = block(h)
+            acts[r] = h
+        return acts
 
     def top_down(self, y, acts=None, given=(), t=1.0, g=None, posterior_mean=False, cut=None):
         """HVAE.top_down with the essence in place of the class: the state at every resolution starts from a learned
