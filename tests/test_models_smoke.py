@@ -89,6 +89,20 @@ def test_label_free_models_never_read_the_label_in_training(name):
 
 
 @torch.no_grad()
+def test_nested_dropout_unfolds_the_cut_images_from_the_essence_alone():
+    model, x, y = TINY["ladder_free"]().eval(), torch.rand(4, 1, 28, 28), torch.zeros(4, dtype=torch.long)
+    acts = model.bottom_up(x)
+    cut = torch.tensor([True, False, True, False])
+    torch.manual_seed(0)
+    _, zs, kl = model.top_down(y, acts=acts, cut=cut)
+    torch.manual_seed(0)
+    _, _, kl_essence_only = model.top_down(y, acts=acts, given=(), cut=torch.ones(4, dtype=torch.bool))
+    _, _, kl_full = model.top_down(y, acts=acts, posterior_mean=True)
+    assert torch.allclose(kl[cut], kl_essence_only[cut]) and (kl[~cut] > kl_essence_only[~cut]).all()
+    assert torch.allclose(kl[~cut], kl_full[~cut], rtol=0.5)  # posterior samples vs means: same order
+
+
+@torch.no_grad()
 def test_handcrafted_ladder_inversion_retraces_the_image_ladder():
     model, x, y = TINY["ladder_handcrafted"]().eval(), torch.rand(3, 1, 28, 28), torch.tensor([1, 5, 9])
     model.net.out[-1].weight.data *= 0.01  # a random UNet amplifies float error over 50 steps; a trained one denoises
