@@ -7,7 +7,14 @@ from torch import nn
 from bench.judges import CKPT_DIR, sha256
 
 RELEASE_URL = "https://github.com/adetbekov/cortex-block/releases/download/baselines-v1"
-SHA256: dict[str, str] = {}  # checkpoint file name -> sha256, pinned once the release exists
+SHA256 = {  # checkpoint file -> sha256 of the release asset; the loader fails on a mismatch
+    "baseline-ddpm-s0.pt": "0f607c2b7b5aaf595ce481252dc933035c6c9ec3bfb1d309f4648aab8f837f8c",
+    "baseline-ddpm-s1.pt": "123d4dd08039f0ae9970a7f999be2c41e4447f36aa47a2638a52cff820165986",
+    "baseline-ddpm-s2.pt": "ecd041ed7e605d62e6d21c7f5309c7734773e9c985cca2f1ea7ae01b8645c017",
+    "baseline-hvae-s0.pt": "85f4057a5c2788c2c1a8a791d91d353021eb2683592bfd4b6a5e578c15182d4b",
+    "baseline-hvae-s1.pt": "840635621069b1735770006cdf15536ae0044def4b086a8015d0d6179bf20417",
+    "baseline-hvae-s2.pt": "051ea173699d6d06f854d7b123c9a5c898e8f62a123d4c333beb2a15f7367cd4",
+}
 CHUNK = 500  # images per pass inside the protocol methods
 PCS = 32  # principal components of a class's latents that the style direction lives in
 
@@ -70,7 +77,7 @@ def load(cls, name: str, seed: int, dataset: str) -> Baseline:
     if not path.exists():
         CKPT_DIR.mkdir(parents=True, exist_ok=True)
         torch.hub.download_url_to_file(f"{RELEASE_URL}/{path.name}", str(path))
-    if path.name in SHA256 and sha256(path) != SHA256[path.name]:
+    if sha256(path) != SHA256[path.name]:
         raise RuntimeError(f"{path}: sha256 mismatch with models.baseline.SHA256; delete it to re-download")
     ck = torch.load(path, weights_only=True)
     model = cls(**ck["config"])

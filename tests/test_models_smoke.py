@@ -21,8 +21,10 @@ def test_untrained_tiny_model_answers_the_protocol(name, tmp_path, monkeypatch):
     cal = {"gen_knob": model.GEN_KNOBS[1], "swap_depth": model.SWAP_DEPTHS[1], "swap_knob": model.SWAP_KNOBS[1],
            "directions": {a: torch.randn(10, dim) for a in ("thickness", "slant")},
            "slopes": {a: torch.ones(10) for a in ("thickness", "slant")}}
-    torch.save({"config": model.config, "state_dict": model.state_dict(), "cal": cal}, tmp_path / f"baseline-{name}-s0.pt")
+    path = tmp_path / f"baseline-{name}-s0.pt"
+    torch.save({"config": model.config, "state_dict": model.state_dict(), "cal": cal}, path)
     monkeypatch.setattr(baseline, "CKPT_DIR", tmp_path)
+    monkeypatch.setitem(baseline.SHA256, path.name, baseline.sha256(path))
     model = baseline.load(type(model), name, 0, "morpho-mnist")
 
     g = torch.Generator().manual_seed(0)
