@@ -94,6 +94,22 @@ model declares its knobs and grids, least intervention first:
 - 1c, essence is not the label: linear-probe class accuracy from `z_T` ≥ 0.90, and different `z_T` of one class give
   noticeably different images.
 
+Added in JEB-2540, before any 1a–1c training run (the issue asks for it here); nothing above this line changed:
+
+- **Ablation run, 1c with its ladder collapsed to one level** (`models/ladder_flat.py`). The same encoder and the same
+  essence `z_T`; every layer below `z_T` is a deterministic residual block (more of them, to stay in the parameter
+  budget), so one essence gives exactly one image. Same budget, training seeds, operating-point rules and bench as
+  every step-1 model. Expected if the thesis holds: within-essence diversity 0 by construction, and the ablation
+  below 1c on I1 (`i1_recall` and `i1_pairwise_distance`) and on the I2 class-swap correlations, because the style that
+  1c can keep in the levels under the essence has nowhere to go but the essence. If the ablation matches 1c (within
+  one training-seed std) on I2, the ladder itself adds nothing to I2.
+- **How the 1c row is measured** (`scripts/essence.py`). Probe: multinomial logistic regression on `z_T` (posterior
+  mean), fitted on the held-out tail, scored on the bench's reference half of the test set. "Different `z_T` of one
+  class give noticeably different images": 50 essences per class at the generation operating point, each unfolded once
+  with every level below `z_T` at its prior mean, so each image depends on its `z_T` alone; passes iff their mean
+  pairwise judge-feature distance is ≥ 0.5 × that of 200 real test images of the class. Reported next to it: the
+  distance among 20 images unfolded from one fixed `z_T` (9.3, "generation diversity from one `z_T`").
+
 ## Data and measurement
 
 - Data: Morpho-MNIST only in this step (Fashion-MNIST and CIFAR-10 come after); bench splits as in
