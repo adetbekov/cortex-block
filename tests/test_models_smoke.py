@@ -95,7 +95,7 @@ def test_handcrafted_ladder_inversion_retraces_the_image_ladder():
     top = ladder_handcrafted.degrade(x, ladder_handcrafted.K)
     assert torch.allclose(top, torch.full_like(x, ladder_handcrafted.MEAN)) and torch.allclose(ladder_handcrafted.degrade(x, 0), x, atol=1e-5)
     # the decoded noise reproduces every level of the input's own ladder, so the last step sees D_1(x)
-    expected = model.predict(ladder_handcrafted.degrade(x, 1), 1, y).clamp(0, 1)
+    expected = model.x_hat(ladder_handcrafted.degrade(x, 1), 1, y)
     assert torch.allclose(model.decode(model.encode(x, y), y), expected, atol=1e-4)
 
 

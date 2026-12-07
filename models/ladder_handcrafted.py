@@ -82,6 +82,10 @@ class HandcraftedLadder(Baseline):
         cond, uncond = self.net(z2, t2, y2).chunk(2)
         return (cond + w * (cond - uncond) + 1) / 2
 
+    def x_hat(self, z, k, y, w=0.0):
+        """predict() clipped to [0, 1] before it is degraded again (DDPM's x0 clipping); keeps guided chains in range."""
+        return self.predict(z, k, y, w).clamp(0, 1)
+
     def loss(self, x, y, progress=1.0):  # progress (share of training done) is unused here
         k = torch.randint(1, K + 1, (len(x),))
         y = torch.where(torch.rand(len(y)) < P_UNCOND, NULL, y)
@@ -90,10 +94,10 @@ class HandcraftedLadder(Baseline):
     def unfold(self, z, k0, y, w, noise):
         """The reverse process from the level-k0 state z down to the image; noise(k) is the eps that makes level k-1."""
         for k in range(k0, 0, -1):
-            x = self.predict(z, k, y, w)
+            x = self.x_hat(z, k, y, w)
             if k > 1:
                 z = degrade(x, k - 1) + DELTA * noise(k)
-        return x.clamp(0, 1)
+        return x
 
     def sample(self, labels, g, w):
         z = MEAN + DELTA * torch.randn(len(labels), 1, N, N, generator=g)
@@ -106,7 +110,7 @@ class HandcraftedLadder(Baseline):
 
     def encode(self, images, labels):
         """The noise of every reverse step (levels K..2, eps that makes level k-1) that reproduces the image's own ladder."""
-        eps = [(degrade(images, k - 1) - degrade(self.predict(degrade(images, k), k, labels), k - 1)) / DELTA
+        eps = [(degrade(images, k - 1) - degrade(self.x_hat(degrade(images, k), k, labels), k - 1)) / DELTA
                for k in range(K, 1, -1)]
         return torch.cat(eps, 1).flatten(1)
 
