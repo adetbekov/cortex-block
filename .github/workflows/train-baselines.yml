@@ -16,6 +16,9 @@ on:
       steps:
         description: Optimizer steps; the budget is the default, fewer only for smoke runs
         default: "10000"
+      stop:
+        description: End training after this many steps of that schedule (pilots); 0 = run it all
+        default: "0"
       weights_run:
         description: Skip training and evaluate the weights artifacts of this earlier run id
         default: ""
@@ -48,7 +51,7 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run python -m scripts.train_model --model ${{ matrix.model }} --seed ${{ matrix.seed }} --steps ${{ inputs.steps }}
+      - run: uv run python -m scripts.train_model --model ${{ matrix.model }} --seed ${{ matrix.seed }} --steps ${{ inputs.steps }} --stop ${{ inputs.stop }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

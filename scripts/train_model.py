@@ -38,7 +38,8 @@ VAE = {"lr": 5e-4, "clip": 200.0, "skip": 400.0}  # the HVAE's (VDVAE: clip the 
 OPT = {"ddpm": UNET, "ladder_handcrafted": UNET, "hvae": VAE, "ladder_label": VAE, "ladder_free": VAE, "ladder_flat": VAE}
 
 
-def train(name: str, seed: int, steps: int, out) -> dict:
+def train(name: str, seed: int, steps: int, out, stop: int = 0) -> dict:
+    """`steps` sets the schedule; `stop` > 0 ends the run there (a pilot of the real schedule)."""
     torch.manual_seed(seed)  # init and the noise drawn inside loss()
     g = torch.Generator().manual_seed(seed)  # data order
     x, y = data.load("mnist", train=True)
@@ -53,7 +54,7 @@ def train(name: str, seed: int, steps: int, out) -> dict:
     print(f"{name} seed {seed}: {params} parameters, {steps} steps x batch {BATCH}, {torch.get_num_threads()} threads", flush=True)
 
     log, losses, skipped, perm, t0 = [], [], 0, torch.empty(0, dtype=torch.long), time.time()
-    for step in range(1, steps + 1):
+    for step in range(1, (stop or steps) + 1):
         if len(perm) < BATCH:
             perm = torch.randperm(len(x), generator=g)
         idx, perm = perm[:BATCH], perm[BATCH:]
@@ -71,13 +72,13 @@ def train(name: str, seed: int, steps: int, out) -> dict:
             for e, p in zip(ema.parameters(), model.parameters()):
                 e.lerp_(p, 1 - decay)
         losses.append(loss.item())
-        if step % 100 == 0 or step == steps:
+        if step % 100 == 0 or step in (steps, stop):
             sec = time.time() - t0
             log.append({"step": step, "loss": sum(losses) / len(losses), "seconds": round(sec, 1), "skipped": skipped})
             losses = []
             print(f"step {step}: loss {log[-1]['loss']:.4f} grad {norm:.2f} skipped {skipped} "
                   f"{sec / step:.2f} s/step, eta {sec / step * (steps - step) / 60:.0f} min", flush=True)
-        if step % 1000 == 0 or step == steps:
+        if step % 1000 == 0 or step in (steps, stop):
             meta = {"steps": step, "batch": BATCH, "lr": OPT[name]["lr"], "params": params, "seconds": round(time.time() - t0),
                     "skipped": skipped, "log": log}
             torch.save({"model": name, "seed": seed, "config": model.config, "state_dict": ema.state_dict(), "train": meta}, out)
@@ -89,11 +90,12 @@ def main() -> None:
     p.add_argument("--model", choices=list(MODELS), required=True)
     p.add_argument("--seed", type=int, required=True)
     p.add_argument("--steps", type=int, default=STEPS)
+    p.add_argument("--stop", type=int, default=0, help="end after this many steps of the schedule (pilots); 0: all")
     a = p.parse_args()
     torch.set_num_threads(os.cpu_count())  # torch picks 2 on the 4-vCPU runner and ignores OMP_NUM_THREADS
     CKPT_DIR.mkdir(parents=True, exist_ok=True)
     out = CKPT_DIR / f"weights-{a.model}-s{a.seed}.pt"
-    meta = train(a.model, a.seed, a.steps, out)
+    meta = train(a.model, a.seed, a.steps, out, a.stop)
     print(f"-> {out}: {meta['seconds']} s, {meta['skipped']} skipped updates, final loss {meta['log'][-1]['loss']:.4f}")
 
 
