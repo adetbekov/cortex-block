@@ -1,5 +1,7 @@
-"""Fit what a trained baseline needs at inference, on the held-out tail of the MNIST train split, never on the bench
-test data (docs/onepagers/step1.md):
+"""Fit what a trained step-1 model needs at inference, on the held-out tail of the MNIST train split, never on the
+bench test data (docs/onepagers/step1.md):
+0. what the model reads off the held-out tail itself (`fit`: for 1b, 1c and the ablation, the class means and
+   covariances of the essence z_T);
 1. generation knob: the first value on the model's grid (least intervention first) whose plausibility >= GEN_TARGET;
 2. class-swap operating point: on the (depth, knob) grid, the highest mean thickness/slant correlation among the
    points whose new-class share >= SWAP_TARGET; the whole grid is saved, it is the trade-off curve;
@@ -85,14 +87,16 @@ def calibrate(name: str, seed: int) -> dict:
     x, y, style = heldout()
     t0 = time.time()
 
+    model.cal = model.fit(x, y)
     knob, gen_rows = gen_knob(model, judge)
+    model.cal["gen_knob"] = knob  # the ladders redraw the groups below the kept ones at the generation temperature
     point, swap_rows = swap_point(model, judge, x[:N_SWAP], y[:N_SWAP], style[:N_SWAP])
     u = batched(model.encode, x, y)
     directions, slopes = {}, {}
     for a, c in STYLE.items():
         directions[a], slopes[a] = fit_directions(u, y, torch.as_tensor(style[:, c]).float())
 
-    ck["cal"] = {"gen_knob": knob, "swap_depth": point["depth"], "swap_knob": point["knob"],
+    ck["cal"] = {**model.cal, "swap_depth": point["depth"], "swap_knob": point["knob"],
                  "directions": directions, "slopes": slopes}
     out = local_path(name, seed)
     out.parent.mkdir(parents=True, exist_ok=True)
