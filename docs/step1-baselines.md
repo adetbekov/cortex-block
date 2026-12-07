@@ -175,19 +175,23 @@ The whole grid of every checkpoint (all knobs, per seed) is in `calibration-<mod
   and a lower slant correlation (0.873). That, not training noise, is the HVAE's ± 0.037 on new class.
 - **The style handle is the same for every model, by design.** A handle built for diffusion (guidance by an attribute
   regressor) could make the DDPM's style edits stronger. The one-pager fixes one handle for all step-1 models.
-- **Pilots** (train data only; not results): a 1,000-step run sampled noise because the EMA had no warm-up, and the
-  HVAE collapsed to the class mean (blurry digits that the judge read as "8") until the KL warm-up was added. Both
-  fixes are in the trained code: DDPM at commit `fd3a0a9`, HVAE at `f93f02a`; the DDPM is unaffected by the later
-  HVAE-only change.
+- **Pilots** (not results): a 1,000-step run sampled noise because the EMA had no warm-up, and the HVAE collapsed
+  to the class mean (blurry digits that the judge read as "8") until the KL warm-up was added; both were found on
+  train data. Both fixes are in the trained code: DDPM at commit `fd3a0a9`, HVAE at `f93f02a`; the DDPM is unaffected
+  by the later HVAE-only change. One pilot did touch the test split: run 47711780857 scored the 1,500-step HVAE pilot
+  with `bench.evaluate` as an end-to-end check of the evaluate job. It started after the one-pager was frozen and
+  after the real HVAE run had been launched from the same commit, so nothing was chosen from it.
 
 ## Reproduce
 
 ```bash
 # one (model, training seed): 1.6-4.5 h on a standard GitHub runner, writes checkpoints/weights-<model>-s<seed>.pt
 uv run python -m scripts.train_model --model ddpm --seed 0
-# operating points and style directions on the held-out tail -> checkpoints/baseline-ddpm-s0.pt
+# operating points and style directions on the held-out tail -> checkpoints/local/baseline-ddpm-s0.pt
 uv run python -m scripts.calibrate --model ddpm --seed 0
-# the bench; without the two commands above the factory downloads the released checkpoint (sha256-checked)
+# the bench on that checkpoint of your own run (not pinned)
+uv run python -m bench.evaluate --model models.ddpm:local0 --dataset morpho-mnist --seeds 0 1 2
+# the bench on the released checkpoint: downloaded on first use, sha256-checked against models/baseline.py
 uv run python -m bench.evaluate --model models.ddpm:seed0 --dataset morpho-mnist --seeds 0 1 2
 # the tables above, from the JSONs attached to Release baselines-v1
 uv run python -m scripts.summarize_baselines <dir with the JSONs>
@@ -198,5 +202,7 @@ for calibration + bench: DDPM [run 47708740140](https://github.com/adetbekov/cor
 HVAE [run 47711731507](https://github.com/adetbekov/cortex-block/actions/runs/47711731507).
 
 Checkpoints: Release [`baselines-v1`](https://github.com/adetbekov/cortex-block/releases/tag/baselines-v1),
-`baseline-<model>-s<seed>.pt` (weights and calibration), sha256 pinned in `models/baseline.py`. The same seed
+`baseline-<model>-s<seed>.pt` (weights and calibration), sha256 pinned in `models/baseline.py`; the factories
+`models.<model>:seed<k>` load only these. A checkpoint of your own run lives in `checkpoints/local/` and loads through
+`models.<model>:local<k>`, so it can never be mistaken for, or silently replaced by, a released one. The same seed
 reproduces the metrics on another machine, not bit-identical weights.

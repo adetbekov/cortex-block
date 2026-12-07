@@ -143,4 +143,5 @@ def to_image(x: torch.Tensor) -> torch.Tensor:
     return ((x + 1) / 2).clamp(0, 1)
 
 
-seed0, seed1, seed2 = (partial(load, DDPM, "ddpm", s) for s in range(3))
+seed0, seed1, seed2 = (partial(load, DDPM, "ddpm", s) for s in range(3))  # release baselines-v1
+local0, local1, local2 = (partial(load, DDPM, "ddpm", s, local=True) for s in range(3))  # your own run

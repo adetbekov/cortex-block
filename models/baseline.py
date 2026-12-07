@@ -1,6 +1,8 @@
 """Shared part of the step-1 baselines: the bench protocol on top of a model's own sampler, the style handle, and
 checkpoints from GitHub Release `baselines-v1` (same pattern as bench/judges.py). Rules: docs/onepagers/step1.md."""
 
+from pathlib import Path
+
 import torch
 from torch import nn
 
@@ -69,16 +71,24 @@ def fit_directions(u: torch.Tensor, labels: torch.Tensor, attr: torch.Tensor, k:
     return torch.stack(dirs), torch.stack(slopes)
 
 
-def load(cls, name: str, seed: int, dataset: str) -> Baseline:
-    """Factory body for `--model models.<name>:seed<k>`: the released, calibrated checkpoint of training seed k."""
+def local_path(name: str, seed: int) -> Path:
+    """Where scripts/calibrate.py writes a checkpoint of your own run; never mixed with the released ones."""
+    return CKPT_DIR / "local" / f"baseline-{name}-s{seed}.pt"
+
+
+def load(cls, name: str, seed: int, dataset: str, local: bool = False) -> Baseline:
+    """Factory body. `--model models.<name>:seed<k>`: the released checkpoint of training seed k, sha256-pinned.
+    `--model models.<name>:local<k>`: local_path(), from your own train_model + calibrate run, not pinned."""
     if dataset != "morpho-mnist":
         raise ValueError(f"step-1 baselines are trained on MNIST only, not {dataset}")
-    path = CKPT_DIR / f"baseline-{name}-s{seed}.pt"
-    if not path.exists():
-        CKPT_DIR.mkdir(parents=True, exist_ok=True)
-        torch.hub.download_url_to_file(f"{RELEASE_URL}/{path.name}", str(path))
-    if sha256(path) != SHA256[path.name]:
-        raise RuntimeError(f"{path}: sha256 mismatch with models.baseline.SHA256; delete it to re-download")
+    path = local_path(name, seed) if local else CKPT_DIR / f"baseline-{name}-s{seed}.pt"
+    if not local:
+        if not path.exists():
+            CKPT_DIR.mkdir(parents=True, exist_ok=True)
+            torch.hub.download_url_to_file(f"{RELEASE_URL}/{path.name}", str(path))
+        if sha256(path) != SHA256.get(path.name):
+            raise RuntimeError(f"{path}: not the released checkpoint pinned in models.baseline.SHA256; delete it to "
+                               f"re-download, or score your own run with models.{name}:local{seed}")
     ck = torch.load(path, weights_only=True)
     model = cls(**ck["config"])
     model.load_state_dict(ck["state_dict"])

@@ -7,8 +7,8 @@ test data (docs/onepagers/step1.md):
 
     uv run python -m scripts.calibrate --model ddpm --seed 0
 
-Reads checkpoints/weights-<model>-s<seed>.pt; writes checkpoints/baseline-<model>-s<seed>.pt (weights + calibration,
-what `--model models.<model>:seed<k>` loads) and results/calibration-<model>-s<seed>.json.
+Reads checkpoints/weights-<model>-s<seed>.pt; writes checkpoints/local/baseline-<model>-s<seed>.pt (weights +
+calibration, what `--model models.<model>:local<k>` loads) and results/calibration-<model>-s<seed>.json.
 """
 
 import argparse
@@ -23,7 +23,7 @@ import torch
 from bench import data, judges, metrics
 from bench.evaluate import STYLE, judge_pass
 from bench.judges import CKPT_DIR, sha256
-from models.baseline import batched, fit_directions
+from models.baseline import batched, fit_directions, local_path
 from scripts.train_model import HELDOUT, MODELS
 
 GEN_TARGET = 0.96  # the strong-baseline bar is plausibility >= 0.95 on the bench
@@ -94,7 +94,8 @@ def calibrate(name: str, seed: int) -> dict:
 
     ck["cal"] = {"gen_knob": knob, "swap_depth": point["depth"], "swap_knob": point["knob"],
                  "directions": directions, "slopes": slopes}
-    out = CKPT_DIR / f"baseline-{name}-s{seed}.pt"
+    out = local_path(name, seed)
+    out.parent.mkdir(parents=True, exist_ok=True)
     torch.save(ck, out)
     return {
         "model": name, "seed": seed, "checkpoint": out.name, "sha256": sha256(out), "seconds": round(time.time() - t0),

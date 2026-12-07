@@ -163,4 +163,5 @@ def width_change(cin: int, cout: int, res: int) -> nn.Module:
     return conv(cin, cout, 1, res) if cin != cout else nn.Identity()
 
 
-seed0, seed1, seed2 = (partial(load, HVAE, "hvae", s) for s in range(3))
+seed0, seed1, seed2 = (partial(load, HVAE, "hvae", s) for s in range(3))  # release baselines-v1
+local0, local1, local2 = (partial(load, HVAE, "hvae", s, local=True) for s in range(3))  # your own run

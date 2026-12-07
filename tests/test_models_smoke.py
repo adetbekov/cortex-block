@@ -1,10 +1,13 @@
-"""Step-1 baselines without training: tiny instances go through the checkpoint path the bench uses and answer all
-three protocol methods with the right shapes; the full-size models respect the shared parameter budget."""
+"""Step-1 baselines without training: tiny instances go through the checkpoint path the workflow's bench step uses
+(the local factory) and answer all three protocol methods with the right shapes; the released-checkpoint factory
+refuses anything unpinned; the full-size models respect the shared parameter budget."""
+
+import importlib
 
 import pytest
 import torch
 
-from models import baseline
+from models import baseline, ddpm
 from models.ddpm import DDPM
 from models.hvae import HVAE
 
@@ -21,11 +24,11 @@ def test_untrained_tiny_model_answers_the_protocol(name, tmp_path, monkeypatch):
     cal = {"gen_knob": model.GEN_KNOBS[1], "swap_depth": model.SWAP_DEPTHS[1], "swap_knob": model.SWAP_KNOBS[1],
            "directions": {a: torch.randn(10, dim) for a in ("thickness", "slant")},
            "slopes": {a: torch.ones(10) for a in ("thickness", "slant")}}
-    path = tmp_path / f"baseline-{name}-s0.pt"
-    torch.save({"config": model.config, "state_dict": model.state_dict(), "cal": cal}, path)
     monkeypatch.setattr(baseline, "CKPT_DIR", tmp_path)
-    monkeypatch.setitem(baseline.SHA256, path.name, baseline.sha256(path))
-    model = baseline.load(type(model), name, 0, "morpho-mnist")
+    path = baseline.local_path(name, 0)  # where scripts/calibrate.py writes
+    path.parent.mkdir()
+    torch.save({"config": model.config, "state_dict": model.state_dict(), "cal": cal}, path)
+    model = importlib.import_module(f"models.{name}").local0("morpho-mnist")
 
     g = torch.Generator().manual_seed(0)
     x, y = torch.rand(3, 1, 28, 28), torch.tensor([1, 5, 9])
@@ -36,6 +39,13 @@ def test_untrained_tiny_model_answers_the_protocol(name, tmp_path, monkeypatch):
     ]
     for out in outs:
         assert out.shape == (3, 1, 28, 28) and out.isfinite().all()
+
+
+def test_release_factory_refuses_an_unpinned_checkpoint(tmp_path, monkeypatch):
+    monkeypatch.setattr(baseline, "CKPT_DIR", tmp_path)
+    torch.save({}, tmp_path / "baseline-ddpm-s0.pt")  # e.g. a retrained one: not the release asset
+    with pytest.raises(RuntimeError, match="local0"):
+        ddpm.seed0("morpho-mnist")
 
 
 def test_full_size_models_share_the_parameter_budget():
