@@ -67,10 +67,10 @@ def test_release_factory_refuses_an_unpinned_checkpoint(tmp_path, monkeypatch):
         ddpm.seed0("morpho-mnist")
 
 
-def test_release_factory_refuses_a_model_without_released_checkpoints(tmp_path, monkeypatch):
+def test_release_loader_refuses_a_checkpoint_that_was_never_released(tmp_path, monkeypatch):
     monkeypatch.setattr(baseline, "CKPT_DIR", tmp_path)
-    with pytest.raises(RuntimeError, match="ladder_free:local1"):
-        importlib.import_module("models.ladder_free").seed1("morpho-mnist")
+    with pytest.raises(RuntimeError, match="ladder_free:local5"):
+        baseline.load(Ladder, "ladder_free", 5, "morpho-mnist")  # no training seed 5 in any release: no download
 
 
 def test_full_size_models_share_the_parameter_budget():

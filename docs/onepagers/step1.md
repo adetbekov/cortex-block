@@ -155,8 +155,26 @@ Decision on failure: the next candidate from section 4.3.
 
 ## Outcome (after the run)
 
+Mean over training seeds 0, 1, 2; ✅ / ❌ against the thresholds above (JEB-2540).
+
 | Model | plausibility | i1_recall | i1_pairwise_distance | i2_class_swap_new_class | I2 corr (thickness / slant) | i2_style_swap_keep_class |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| DDPM (baseline) | 0.985 | 0.861 | 26.51 | 0.916 | 0.535 / 0.497 | 0.989 |
+| HVAE (baseline) | 0.988 | 0.793 | 25.51 | 0.930 | 0.826 / 0.897 | 0.993 |
+| 1a, hand-crafted | 0.988 ✅ | 0.667 ❌ | 24.84 ❌ | 0.934 ✅ | 0.439 / −0.001 ❌ | 0.939 ❌ |
+| 1b, label on top | 0.966 ❌ | 0.357 ❌ | 21.62 ❌ | 0.883 ❌ | 0.735 / 0.605 ❌ | 0.977 ❌ |
+| 1c, no labels | 0.825 ❌ | 0.049 ❌ | 17.38 ❌ | 0.622 ❌ | 0.577 / 0.759 ❌ | 0.949 ❌ |
+| ablation, 1c with one level | 0.976 ✅ | 0.197 ❌ | 17.84 ❌ | 0.779 ❌ | 0.602 / 0.813 ❌ | 0.907 ❌ |
 
-Conclusion in one line: hypothesis confirmed / refuted / undecided, and why. Links: MLflow run, JSON, PR.
+1c's essence row: probe 0.817 ❌ (< 0.90); different `z_T` of a class give different images ✅ (0.65 ≥ 0.50); one `z_T`
+unfolds into nearly one image (distance 1.05). Cost: 1a 50 network evaluations per sample, 1b / 1c / ablation 1 (≤ 100).
+
+Conclusion in one line: **refuted**. Neither 1b nor 1c passes I2 or is at least as good as either baseline on both I1
+keys, and neither reaches the plausibility bar. In this architecture the essence is either empty (the ladder carries
+everything) or, when forced to hold the class, unfolds into nearly one image. The ablation without the ladder does
+better than 1c. Next, per 9.3: the next candidate from section 4.3.
+
+Links:
+- tables, reading and failure cases: `docs/step1-models.md`;
+- checkpoints and JSONs: Release `step1-v1`;
+- the PR that closes JEB-2540.

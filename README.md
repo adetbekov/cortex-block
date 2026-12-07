@@ -39,6 +39,16 @@ uv run python -m bench.evaluate --model models.ddpm:seed0 --dataset morpho-mnist
 - Step-1 one-pager (budget, rules, thresholds): [docs/onepagers/step1.md](docs/onepagers/step1.md)
 - Baselines, results, reproduction: [docs/step1-baselines.md](docs/step1-baselines.md)
 
+Step 1.2: variants 1a (hand-crafted ladder), 1b (learned ladder, label on top), 1c (learned ladder, no labels) and an
+ablation, at the same budget. **Verdict: the section 3 thesis is refuted on Morpho-MNIST.** Neither 1b nor 1c reaches
+the baselines on I1 or I2.
+
+```bash
+uv run python -m bench.evaluate --model models.ladder_free:seed0 --dataset morpho-mnist --seeds 0 1 2
+```
+
+- Results, reading, failure cases, reproduction: [docs/step1-models.md](docs/step1-models.md)
+
 Full plan, theses, failure criteria and reading list: [docs/plan.md](docs/plan.md).
 
 A negative result is written up as thoroughly as a positive one.

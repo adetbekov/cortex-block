@@ -19,7 +19,20 @@ SHA256 = {  # release tag -> checkpoint file -> sha256 of the release asset; the
         "baseline-hvae-s1.pt": "840635621069b1735770006cdf15536ae0044def4b086a8015d0d6179bf20417",
         "baseline-hvae-s2.pt": "051ea173699d6d06f854d7b123c9a5c898e8f62a123d4c333beb2a15f7367cd4",
     },
-    "step1-v1": {},  # 1a-1c and the ablation (JEB-2540), pinned once their runs are released
+    "step1-v1": {  # 1a-1c and the ablation (JEB-2540)
+        "ladder_flat-s0.pt": "56e43da95cccd308fd8385de641fb2cf25630090f7d4c7e0e55694929a21e949",
+        "ladder_flat-s1.pt": "7e52fdb9035cda81c34f0300117718a4c7c48bc1a1d84864c8ca55a1797523a6",
+        "ladder_flat-s2.pt": "1bbc480d3628739a765cbbb72fb454f9d159fd1fb757dab245de9393192a508c",
+        "ladder_free-s0.pt": "c8bf20008ff4166a79ccb0282f0024b5cf2cb33578e010fc128a9f1840c5fe53",
+        "ladder_free-s1.pt": "e46fc58da30a3fd1a60e7a3d4d4edbe8cb70dd87a8e3f549372dfe4322114bb5",
+        "ladder_free-s2.pt": "6680d689a9600e81d5bac44acf79cef2b9bb6655962fbcab198c585e4b3cdb35",
+        "ladder_handcrafted-s0.pt": "c75029da8e0f60807a6925138f7f557e0a0a40febee6bfac1914a16eea360b23",
+        "ladder_handcrafted-s1.pt": "fcd113864f040f436f8b285cc37df7634901e72fe4e2fea4c8809d0c6f0479f5",
+        "ladder_handcrafted-s2.pt": "106227e9b366ca4db33cc9fae4f0289e2e04c21cc87371e7c0c0dd461b257f36",
+        "ladder_label-s0.pt": "e244375c862ec450923f5f8dc90cdfcb48d07d3cb90e703c1c1a8abff3889cc6",
+        "ladder_label-s1.pt": "5f6ce2967bad7edbe848100b5f7b438fb2c00871960fa9bb1429c52c1c8f4400",
+        "ladder_label-s2.pt": "f6f0e48c6afad8ac65c145b9bf5db8ff53ac40c35a84d534262f454f76153328",
+    },
 }
 BASELINES = ("ddpm", "hvae")  # their files keep the `baseline-` prefix of Release baselines-v1
 CHUNK = 500  # images per pass inside the protocol methods
