@@ -6,16 +6,18 @@ bottom-up encoder abstracts the image at 28, 14, 7 and 1 px (the forward process
 groups (2 at 1 px, 10 at 7, 4 at 14, 2 at 28) inverts it: group i is drawn from p(z_i | z_<i), so each level unfolds
 a finer one from the coarser ones plus noise (docs/plan.md, 4.1). Loss: the negative ELBO, as for the HVAE.
 
-The essence z_T is the first group, 16 numbers at 1 px:
-- 1c, essence="free": prior N(0, I), no label read in training. After training a class becomes an essence through the
-  Gaussian of the essences (posterior means) of that class's held-out-tail images (`fit`, run by
-  scripts/calibrate.py): the only place 1c reads labels. Ordered codes with a stochastic decoder (FlexTok,
+The essence z_T is the first group, 16 numbers at 1 px. Its KL term gets free bits (Kingma et al., 2016): the first
+FREE_BITS nats per dimension cost nothing. Without them the top of a VDVAE-like ladder collapses (pilot, 2,000 steps,
+held-out tail: z_T of 1c carried no class, a linear probe read 0.44), and the essence would be empty.
+- 1c, essence="free": prior N(0, I), no label read in training. Ordered codes with a stochastic decoder (FlexTok,
   Semanticist, CoFi-UCGen; docs/related-work-2025-2026.md) work the same way: the mechanism is not new, the claim is
   the thesis plus the bench.
-- 1b, essence="label": prior N(e_y, I), e_y a learned class embedding. The encoder's top is tied to the label, and
-  the label enters nowhere else. A class becomes an essence by a draw from that prior.
+- 1b, essence="label": prior N(e_y, I), e_y a fixed code per class (CODE x the y-th unit vector): the encoder's top is
+  tied to the label, and the label enters nowhere else. (Learned e_y drifted together in the pilot: probe 0.50.)
 - the ablation, flat=True: 1c with the ladder collapsed to one level. Every layer below the essence is a deterministic
   residual block (more of them, to keep the parameter budget), so one essence gives exactly one image.
+For all three, a class becomes an essence after training through the Gaussian of the essences (posterior means) of
+that class's held-out-tail images (`fit`, run by scripts/calibrate.py); for 1c that is the only place labels are read.
 
 How the protocol uses the ladder:
 - generate: an essence of the class at temperature cal["gen_knob"], every group below drawn from its prior at the same
@@ -33,9 +35,11 @@ import torch.nn.functional as F
 from torch import nn
 
 from models.baseline import batched, load
-from models.hvae import HVAE, RES, Block, Group, gaussian_kl
+from models.hvae import HVAE, KL_WARMUP, RES, Block, Group, gaussian_kl
 
 FLAT_BLOCKS = (1, 32, 8, 4)  # ablation: deterministic blocks below the essence per resolution, RES order (budget)
+FREE_BITS = 1.0  # nats per essence dimension that its KL term does not charge
+CODE = 3.0  # 1b: length of the fixed class codes e_y (distinct codes are CODE * sqrt(2) apart)
 
 
 class Ladder(HVAE):
@@ -46,7 +50,7 @@ class Ladder(HVAE):
         self.config.update(essence=essence, flat=flat)
         del self.y_emb  # the class enters no level
         if essence == "label":
-            self.e_y = nn.Embedding(10, self.config["zdim"])
+            self.register_buffer("e_y", CODE * torch.eye(10, self.config["zdim"]))
         if flat:
             w, b = dict(zip(RES, self.config["widths"])), self.config["bottleneck"]
             res = [r for r, n in zip(RES, FLAT_BLOCKS) for _ in range(n)]
@@ -59,8 +63,9 @@ class Ladder(HVAE):
     def top_down(self, y, acts=None, given=(), t=1.0, g=None, posterior_mean=False):
         """HVAE.top_down without the class: the state starts from a learned bias at every resolution; group 0 is the
         essence with a fixed prior (N(e_y, I) for 1b, N(0, I) otherwise); a deterministic layer takes no latent.
-        `y` is read only by 1b's essence prior (and for the batch size)."""
-        h, zs, kl = None, [], torch.zeros(len(y))
+        `y` is read only by 1b's essence prior (and for the batch size). Returns logits, latents, the KL of the groups
+        below the essence per image, and the essence's KL per image and dimension."""
+        h, zs, kl, kl_essence = None, [], torch.zeros(len(y)), None
         for layer, r in zip(self.groups, self.res_of):
             if h is None or h.shape[-1] != r:
                 start = self.bias[str(r)].expand(len(y), -1, -1, -1)
@@ -70,24 +75,32 @@ class Ladder(HVAE):
                 continue
             pm, plogs, feat = layer.prior(h).split([layer.zdim, layer.zdim, h.shape[1]], 1)
             if not zs:
-                pm = self.e_y(y)[:, :, None, None] if self.config["essence"] == "label" else torch.zeros_like(pm)
+                pm = self.e_y[y][:, :, None, None] if self.config["essence"] == "label" else torch.zeros_like(pm)
                 plogs = torch.zeros_like(plogs)
             if len(zs) < len(given):
                 z = given[len(zs)]
             elif acts is not None:
                 qm, qlogs = layer.enc(torch.cat([h, acts[r]], 1)).chunk(2, 1)
                 z = qm if posterior_mean else qm + qlogs.exp() * torch.randn_like(qm)
-                kl = kl + gaussian_kl(qm, qlogs, pm, plogs).flatten(1).sum(1)
+                d = gaussian_kl(qm, qlogs, pm, plogs).flatten(1)
+                if zs:
+                    kl = kl + d.sum(1)
+                else:
+                    kl_essence = d
             else:
                 z = pm + plogs.exp() * t * torch.randn(pm.shape, generator=g)
             h = layer.resnet(h + feat + layer.z_proj(z))
             zs.append(z)
-        return self.out(h), zs, kl
+        return self.out(h), zs, kl, kl_essence
 
     def loss(self, x, y, progress=1.0):
+        """Negative ELBO in nats per pixel (as HVAE.loss) with free bits on the essence."""
         if self.config["essence"] != "label":
             y = torch.zeros_like(y)  # 1c and the ablation never see a label
-        return super().loss(x, y, progress)
+        logits, _, kl, kl_essence = self.top_down(y, acts=self.bottom_up(x))
+        rec = F.binary_cross_entropy_with_logits(logits, x, reduction="none").flatten(1).sum(1)
+        essence = kl_essence.mean(0).clamp(min=FREE_BITS).sum()
+        return ((rec + min(1.0, progress / KL_WARMUP) * kl).mean() + min(1.0, progress / KL_WARMUP) * essence) / x[0].numel()
 
     def essence(self, images):
         """z_T of each image: the posterior mean of the first group, [N, zdim]."""
@@ -102,10 +115,8 @@ class Ladder(HVAE):
         return {"essence_mean": mean, "essence_chol": torch.linalg.cholesky(cov)}
 
     def class_essence(self, labels, g, t):
-        """An essence for each class id at temperature t: 1b draws from its prior, 1c from the class's fitted Gaussian."""
+        """An essence for each class id: a draw from the class's fitted Gaussian at temperature t."""
         eps = torch.randn(len(labels), self.config["zdim"], generator=g)
-        if self.config["essence"] == "label":
-            return self.e_y(labels) + t * eps
         return self.cal["essence_mean"][labels] + t * (self.cal["essence_chol"][labels] @ eps[:, :, None])[:, :, 0]
 
     def unfold(self, z, labels, g, t):
