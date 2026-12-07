@@ -1,0 +1,85 @@
+name: train-baselines
+
+# Step-1 baselines (docs/onepagers/step1.md), manual only: CI never trains.
+# train: one standard runner job per (model, training seed). evaluate: per checkpoint, calibrate on the held-out
+# train tail, then score with the bench. Results and checkpoints are artifacts; checkpoints go to Release baselines-v1.
+on:
+  workflow_dispatch:
+    inputs:
+      models:
+        description: JSON list of models
+        default: '["ddpm", "hvae"]'
+      seeds:
+        description: JSON list of training seeds
+        default: "[0, 1, 2]"
+      steps:
+        description: Optimizer steps; the budget is the default, fewer only for smoke runs
+        default: "10000"
+      weights_run:
+        description: Skip training and evaluate the weights artifacts of this earlier run id
+        default: ""
+      evaluate:
+        description: Calibrate and score after training
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  train:
+    if: inputs.weights_run == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(inputs.models) }}
+        seed: ${{ fromJSON(inputs.seeds) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run python -m scripts.train_model --model ${{ matrix.model }} --seed ${{ matrix.seed }} --steps ${{ inputs.steps }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: weights-${{ matrix.model }}-s${{ matrix.seed }}
+          path: checkpoints/weights-${{ matrix.model }}-s${{ matrix.seed }}.pt
+
+  evaluate:
+    needs: train
+    if: ${{ !cancelled() && inputs.evaluate }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(inputs.models) }}
+        seed: ${{ fromJSON(inputs.seeds) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - uses: actions/download-artifact@v4
+        with:
+          name: weights-${{ matrix.model }}-s${{ matrix.seed }}
+          path: checkpoints
+          run-id: ${{ inputs.weights_run || github.run_id }}
+          github-token: ${{ github.token }}
+      - run: uv run python -m scripts.calibrate --model ${{ matrix.model }} --seed ${{ matrix.seed }}
+      - run: >-
+          uv run python -m bench.evaluate --model models.${{ matrix.model }}:local${{ matrix.seed }}
+          --dataset morpho-mnist --seeds 0 1 2 --out results/morpho-mnist__${{ matrix.model }}-s${{ matrix.seed }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: baseline-${{ matrix.model }}-s${{ matrix.seed }}
+          path: |
+            checkpoints/local/baseline-${{ matrix.model }}-s${{ matrix.seed }}.pt
+            results/
