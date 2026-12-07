@@ -105,20 +105,21 @@ model declares its knobs and grids, least intervention first:
 ## Thresholds (numbers, before 1a–1c are trained)
 
 "Best baseline" = the better of the two baselines on that metric, mean over its three training seeds; a model is
-read on its own mean over three training seeds. Baseline numbers: `docs/step1-baselines.md`.
+read on its own mean over three training seeds. Baseline numbers: `docs/step1-baselines.md`; thresholds are computed
+from the unrounded means (JSONs of Release `baselines-v1`) and shown to three decimals.
 
 | Metric (JSON key) | Best baseline | Success | Failure |
 |---|---|---|---|
-| `plausibility` | (after the baselines) | ≥ best − 0.02 | < best − 0.02 |
-| `i1_recall` | | ≥ best | < both baselines |
-| `i1_pairwise_distance` | | ≥ best | < both baselines |
+| `plausibility` | 0.988 (HVAE) | ≥ 0.968 (best − 0.02) | < 0.968 |
+| `i1_recall` | 0.861 (DDPM) | ≥ 0.861 | < 0.793 (below both) |
+| `i1_pairwise_distance` | 26.510 (DDPM) | ≥ 26.510 | < 25.513 (below both) |
 | `i2_class_swap_new_class` | — | ≥ 0.90 | < 0.90 |
-| `i2_class_swap_thickness_corr` | | ceiling rule | not above both |
-| `i2_class_swap_slant_corr` | | ceiling rule | not above both |
-| `i2_style_swap_keep_class` | | ≥ 0.95 and ≥ best | < 0.95 or < best |
-| `i2_style_swap_thickness_changed`, `i2_style_swap_slant_changed` (control) | | ≥ worse baseline − 0.05, else `keep_class` does not count | |
+| `i2_class_swap_thickness_corr` | 0.826 (HVAE) | ≥ 0.926 (`b ≤ 0.89`: `b + 0.10`) | ≤ 0.826 (not above both) |
+| `i2_class_swap_slant_corr` | 0.897 (HVAE) | ≥ 0.949 (`b > 0.89`, ceiling rule: `1 − corr ≤ 0.5 × 0.103`) | ≤ 0.897 (not above both) |
+| `i2_style_swap_keep_class` | 0.993 (HVAE) | ≥ 0.993 (and ≥ 0.95) | < 0.993 |
+| `i2_style_swap_thickness_changed`, `i2_style_swap_slant_changed` (control) | worse baseline: DDPM, 0.656 / 0.218 | thickness ≥ 0.606 and slant ≥ 0.168, else `keep_class` does not count | |
 | 1c only: linear probe on `z_T` | — | ≥ 0.90, and different `z_T` of one class give different images | < 0.90 |
-| network evaluations per generated sample | DDPM: 50 (100 with guidance) | ≤ DDPM's | > DDPM's |
+| network evaluations per generated sample | DDPM: 100 (50 DDIM steps × 2; it reaches the 0.968 plausibility bar only with guidance: seed 2 at w = 0 gives 0.960) | ≤ 100 | > 100 |
 
 Reading. Every claim needs the `plausibility` row. A variant passes I2 when it passes all I2 rows (class swap: new
 class and both correlations; style swap: `keep_class` with its control), and passes I1 when it passes both I1 rows.
